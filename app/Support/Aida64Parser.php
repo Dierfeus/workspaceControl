@@ -14,7 +14,10 @@ class Aida64Parser
 
     public static function parse(string $raw): array
     {
-        $rows = self::rows(self::decode($raw));
+        $text = self::decode($raw);
+        $all = self::rows($text);
+        // Основные поля берем из раздела «Summary» (в шапке отчета ОС указана с номером сборки).
+        $rows = self::rows(self::summary($text)) ?: $all;
 
         $first = function (array $keys) use ($rows) {
             foreach ($rows as $row) {
@@ -25,35 +28,64 @@ class Aida64Parser
 
             return null;
         };
-        $all = fn (array $keys): array => array_values(array_unique(array_column(
-            array_filter($rows, fn ($row) => in_array($row[0], $keys, true)), 1
+        $unique = fn (array $keys): array => array_values(array_unique(array_map(
+            fn ($value) => self::squash($value),
+            array_column(array_filter($rows, fn ($row) => in_array($row[0], $keys, true)), 1)
         )));
 
-        $modules = array_values(array_filter($rows, fn ($row) => preg_match('/^(dimm\s*\d*|модуль памяти|memory module|слот dimm)/u', $row[0])
-            && self::megabytes($row[1]) !== null));
-        $moduleMb = array_sum(array_map(fn ($row) => self::megabytes($row[1]), $modules));
+        // Модули памяти: строки «DIMM3: ...» (без повторов), иначе «Module Size» из раздела SPD.
+        $modules = [];
+        foreach ($all as [$key, $value]) {
+            if (preg_match('/^(dimm\s*\d+|модуль памяти\s*\d*)$/u', $key) && self::megabytes($value) !== null) {
+                $modules[mb_strtoupper($key)] ??= ['label' => mb_strtoupper($key) . ': ' . self::squash(preg_replace('/\s+\(.*$/u', '', $value)), 'mb' => self::megabytes($value)];
+            }
+        }
+        if ($modules === []) {
+            foreach ($all as $i => [$key, $value]) {
+                if (in_array($key, ['module size', 'размер модуля'], true) && self::megabytes($value) !== null) {
+                    $modules["SPD{$i}"] = ['label' => 'Модуль: ' . self::squash(preg_replace('/\s+\(.*$/u', '', $value)), 'mb' => self::megabytes($value)];
+                }
+            }
+        }
+        $moduleMb = array_sum(array_column($modules, 'mb'));
 
         if ($moduleMb > 0) {
             $ramGb = (int) round($moduleMb / 1024);
         } else {
-            $available = self::megabytes((string) $first(['системная память', 'total memory', 'физическая память']));
+            $available = self::megabytes((string) $first(['system memory', 'системная память', 'total memory', 'физическая память']));
             $ramGb = $available ? self::roundUp($available / 1024) : null;
         }
 
+        $board = $first(['motherboard name', 'название системной платы', 'системная плата', 'motherboard']);
+        $cpu = $first(['cpu type', 'тип цп', 'cpu name', 'название цп']);
+
         $result = [
-            'name' => $first(['имя компьютера', 'computer name', 'имя узла']),
-            'manufacturer' => $first(['производитель системы', 'system manufacturer', 'производитель']),
-            'model' => $first(['модель системы', 'system product name', 'system model', 'модель']),
-            'motherboard' => $first(['системная плата', 'motherboard', 'название системной платы', 'motherboard name']),
-            'cpu' => $first(['тип цп', 'cpu type', 'название цп', 'cpu name']),
+            'name' => $first(['computer name', 'имя компьютера', 'имя узла']),
+            'manufacturer' => $first(['dmi system manufacturer', 'system manufacturer', 'производитель системы']),
+            'model' => $first(['dmi system product', 'system product name', 'system model', 'модель системы']),
+            // «MSI B550M Pro-VDH WiFi (MS-7C95)  (2 PCI-E x1, 4 DDR4 DIMM, ...)» → без перечня возможностей платы
+            'motherboard' => $board ? self::squash(preg_replace('/\s{2,}\(.*$/u', '', $board)) : null,
+            // «HexaCore AMD Ryzen 5 5600G, 4376 MHz (44.5 x 98)» → без текущей частоты и множителя
+            'cpu' => $cpu ? self::squash(preg_replace('/,\s*\d+\s*MHz.*$/iu', '', $cpu)) : null,
             'ram_gb' => $ramGb,
-            'ram_modules' => implode("\n", array_map(fn ($row) => mb_strtoupper($row[0]) . ": {$row[1]}", $modules)) ?: null,
-            'gpu' => implode('; ', $all(['видеоадаптер', 'video adapter', 'графический процессор', 'gpu'])) ?: null,
-            'storage' => implode("\n", $all(['дисковый накопитель', 'disk drive', 'накопитель'])) ?: null,
-            'os' => $first(['операционная система', 'operating system', 'os name']),
+            'ram_modules' => implode("\n", array_column($modules, 'label')) ?: null,
+            'gpu' => implode('; ', $unique(['video adapter', 'видеоадаптер', 'графический процессор', 'gpu'])) ?: null,
+            'storage' => implode("\n", $unique(['disk drive', 'дисковый накопитель', 'накопитель'])) ?: null,
+            'os' => $first(['operating system', 'операционная система', 'os name']),
         ];
 
         return array_filter($result, fn ($value) => $value !== null && $value !== '');
+    }
+
+    /** Текст раздела «Summary» / «Сводная информация» (пустая строка, если раздела нет). */
+    private static function summary(string $text): string
+    {
+        return preg_match('/^-+\[ (?:Summary|Сводная информация) \]-+\R(.*?)(?=^-+\[ )/msu', $text, $m) ? $m[1] : '';
+    }
+
+    private static function squash(string $value): string
+    {
+        return trim(preg_replace('/\s{2,}/u', ' ', $value));
     }
 
     /** Определяет кодировку: UTF-16 (BOM), UTF-8 или Windows-1251. */

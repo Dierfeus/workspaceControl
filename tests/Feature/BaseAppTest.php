@@ -71,4 +71,23 @@ class BaseAppTest extends TestCase
         $parsed = Aida64Parser::parse("DIMM1: Kingston  8 ГБ DDR4\nDIMM2: Kingston  8 ГБ DDR4\nСистемная память  15800 МБ\n");
         $this->assertSame(16, $parsed['ram_gb']);
     }
+
+    public function test_aida64_parser_reads_english_summary_report(): void
+    {
+        $report = "--------[ AIDA64 Business ]-----\r\n\r\n    Operating System   Microsoft Windows 11 Pro 10.0.28000.3501\r\n\r\n"
+            . "--------[ Summary ]-----\r\n\r\n    Computer:\r\n      Operating System   Microsoft Windows 11 Pro\r\n      Computer Name   DESKTOP-1\r\n\r\n"
+            . "    Motherboard:\r\n      CPU Type   HexaCore AMD Ryzen 5 5600G, 4376 MHz (44.5 x 98)\r\n"
+            . "      Motherboard Name   MSI B550M Pro-VDH WiFi (MS-7C95)  (2 PCI-E x1, 4 DDR4 DIMM, Audio)\r\n"
+            . "      System Memory   28565 MB\r\n\r\n    Storage:\r\n      Disk Drive   FORESEE XP1000F256G  (238 GB)\r\n\r\n"
+            . "--------[ Overclock ]-----\r\n\r\n      DIMM3: A-Data DDR4 3200   16 GB DDR4-3200 DDR4 SDRAM  (18-20-20-38 @ 1600 MHz)\r\n"
+            . "      DIMM4: A-Data DDR4 3200   16 GB DDR4-3200 DDR4 SDRAM  (18-20-20-38 @ 1600 MHz)\r\n";
+
+        $parsed = Aida64Parser::parse($report);
+
+        $this->assertSame('Microsoft Windows 11 Pro', $parsed['os']);
+        $this->assertSame('HexaCore AMD Ryzen 5 5600G', $parsed['cpu']);
+        $this->assertSame('MSI B550M Pro-VDH WiFi (MS-7C95)', $parsed['motherboard']);
+        $this->assertSame(32, $parsed['ram_gb']);
+        $this->assertSame('FORESEE XP1000F256G (238 GB)', $parsed['storage']);
+    }
 }
