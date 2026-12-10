@@ -4,15 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Problem;
 use App\Models\Room;
-use App\Support\Access;
 use Illuminate\Http\Request;
 
-/** Просмотр аудиторий для преподавателя и техника (только доступные им, без правки). */
+/** Просмотр аудиторий для техника (только просмотр). */
 class RoomViewController extends Controller
 {
     public function index(Request $request)
     {
-        $rooms = Access::rooms($request->user())->withCount('workplaces')->get()->sortBy('name', SORT_NATURAL);
+        $rooms = Room::withCount('workplaces')->get()->sortBy('name', SORT_NATURAL);
 
         $open = Problem::open()
             ->join('workplaces', 'workplaces.id', '=', 'problems.workplace_id')
@@ -25,8 +24,6 @@ class RoomViewController extends Controller
 
     public function show(Request $request, Room $room)
     {
-        abort_unless(Access::canSeeRoom($request->user(), $room->id), 403, 'Эта аудитория вам недоступна.');
-
         $workplaces = $room->workplaces()->with('computer')->withCount([
             'problems as open_problems_count' => fn ($query) => $query->open(),
         ])->get()->sortBy('name', SORT_NATURAL);

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Problem;
 use App\Models\User;
 use App\Models\Workplace;
-use App\Support\Access;
+use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Role;
@@ -38,15 +38,11 @@ class ProblemController extends Controller
 
     public function create(Request $request)
     {
-        $rooms = Access::rooms($request->user())
-            ->with('workplaces.computer', 'workplaces.devices.category')
+        $rooms = Room::with('workplaces.computer', 'workplaces.devices.category')
             ->get()
             ->sortBy('name', SORT_NATURAL);
 
         $selected = Workplace::find($request->integer('workplace'));
-        if ($selected && ! $rooms->contains('id', $selected->room_id)) {
-            $selected = null;
-        }
 
         return view('problems.create', compact('rooms', 'selected'));
     }
@@ -71,9 +67,6 @@ class ProblemController extends Controller
             'device_id.exists' => 'Выбранное устройство не относится к этому рабочему месту.',
         ]);
 
-        $workplace = Workplace::findOrFail($data['workplace_id']);
-        abort_unless(Access::canSeeRoom($user, $workplace->room_id), 403, 'Эта аудитория вам недоступна.');
-
         $role = $user->role->code;
 
         $problem = DB::transaction(function () use ($data, $user, $role) {
@@ -85,11 +78,7 @@ class ProblemController extends Controller
                 'technician_id' => $role === 'technician' ? $user->id : null,
                 'description' => $data['description'],
                 'status' => $role === 'technician' ? 'in_progress' : 'new',
-                'source' => match ($role) {
-                    'teacher' => 'teacher',
-                    'technician' => 'round',
-                    default => 'engineer',
-                },
+                'source' => $role === 'technician' ? 'technician' : 'engineer',
             ]);
 
             $problem->statusHistories()->create([
@@ -111,11 +100,6 @@ class ProblemController extends Controller
         $user = $request->user();
         $this->authorizeView($problem);
 
-        // Автор открыл заявку — изменения статуса больше не считаются непросмотренными.
-        if ($problem->author_id === $user->id) {
-            DB::table('problems')->where('id', $problem->id)->update(['author_seen_at' => now()]);
-        }
-
         $problem->load(['workplace.room', 'device.category', 'author', 'technician']);
 
         $timeline = $problem->comments()->with('user')->get()
@@ -130,7 +114,7 @@ class ProblemController extends Controller
             'timeline' => $timeline,
             'technicians' => auth()->user()->hasRole('engineer') ? $this->technicians() : collect(),
             'canHandle' => $problem->canBeHandledBy($user),
-            'canComment' => $problem->isOpen() || $problem->status === 'resolved' || ! $user->hasRole('teacher'),
+            'canComment' => true,
         ]);
     }
 
@@ -138,7 +122,6 @@ class ProblemController extends Controller
     {
         $user = $request->user();
         $this->authorizeView($problem);
-        abort_if($user->hasRole('teacher') && $problem->status === 'closed', 403, 'Заявка закрыта.');
 
         $data = $request->validate(['body' => ['required', 'string', 'max:5000']], [
             'body.required' => 'Введите текст комментария.',

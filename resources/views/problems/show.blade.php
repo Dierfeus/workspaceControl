@@ -58,7 +58,7 @@
                 <div class="card-body border-top">
                     <form method="POST" action="{{ route('problems.comment', $problem) }}">
                         @csrf
-                        <label class="form-label" for="body">{{ $role === 'teacher' ? 'Дополнить заявку' : 'Добавить комментарий' }}</label>
+                        <label class="form-label" for="body">Добавить комментарий</label>
                         <textarea id="body" name="body" rows="2" class="form-control mb-2" required maxlength="5000"></textarea>
                         <button class="btn btn-outline-primary btn-sm">Добавить</button>
                     </form>

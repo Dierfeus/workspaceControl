@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Support\Access;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,7 +33,6 @@ class Problem extends Model
     {
         return [
             'status_changed_at' => 'datetime',
-            'author_seen_at' => 'datetime',
             'resolved_at' => 'datetime',
         ];
     }
@@ -74,31 +72,27 @@ class Problem extends Model
         return $query->whereIn('problems.status', self::OPEN);
     }
 
-    /** Заявки, где статус изменился после последнего просмотра автором. */
-    public function scopeUnseenByAuthor(Builder $query): Builder
-    {
-        return $query->whereNotNull('status_changed_at')
-            ->where(fn ($q) => $q->whereNull('author_seen_at')
-                ->orWhereColumn('status_changed_at', '>', 'author_seen_at'));
-    }
-
     /** Заявки, доступные пользователю по его роли. */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         return match ($user->role->code) {
             'engineer' => $query,
+            // Техник видит свои заявки (автор или исполнитель) и свободные.
             'technician' => $query->where(fn ($q) => $q
-                ->where('technician_id', $user->id)
-                ->orWhere(fn ($q) => $q->whereNull('technician_id')
-                    ->whereIn('workplace_id', Workplace::whereIn('room_id', Access::rooms($user)->select('id'))->select('id')))),
-            default => $query->where('author_id', $user->id),
+                ->where('author_id', $user->id)
+                ->orWhere('technician_id', $user->id)
+                ->orWhereNull('technician_id')),
+            default => $query->whereRaw('1 = 0'),
         };
     }
 
-    public function hasUnseenUpdate(): bool
+    /** Число на вкладке «Заявки»: у инженера новые, у техника его нерешённые. */
+    public static function badge(User $user): int
     {
-        return $this->status_changed_at !== null
-            && ($this->author_seen_at === null || $this->status_changed_at->gt($this->author_seen_at));
+        return match ($user->role->code) {
+            'engineer' => self::where('status', 'new')->count(),
+            default => self::where('technician_id', $user->id)->open()->count(),
+        };
     }
 
     public function isOpen(): bool
@@ -122,7 +116,8 @@ class Problem extends Model
         return match ($user->role->code) {
             'engineer' => true,
             'technician' => $this->technician_id === $user->id
-                || ($this->technician_id === null && Access::canSeeRoom($user, $this->workplace->room_id)),
+                || $this->author_id === $user->id
+                || $this->technician_id === null,
             default => false,
         };
     }

@@ -19,7 +19,6 @@ return new class extends Migration
         DB::table('roles')->insert([
             ['code' => 'engineer', 'name' => 'Инженер'],
             ['code' => 'technician', 'name' => 'Техник'],
-            ['code' => 'teacher', 'name' => 'Преподаватель'],
         ]);
 
         Schema::table('users', function (Blueprint $table) {

@@ -6,7 +6,6 @@ use App\Models\DeviceCategory;
 use App\Models\Problem;
 use App\Models\Room;
 use App\Models\Workplace;
-use App\Support\Access;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -61,10 +60,8 @@ class WorkplaceController extends Controller
     {
         $user = auth()->user();
 
-        // Преподаватель и техник видят только карточку (без правки) и только доступные им аудитории.
+        // Техник видит только карточку (без правки).
         if (! auth()->user()->hasRole('engineer')) {
-            abort_unless(Access::canSeeRoom($user, $workplace->room_id), 403, 'Эта аудитория вам недоступна.');
-
             return view('workplaces.card', [
                 'workplace' => $workplace->load(['room', 'computer', 'devices.category']),
                 'problems' => Problem::visibleTo($user)->where('workplace_id', $workplace->id)

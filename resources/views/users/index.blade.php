@@ -10,15 +10,13 @@
 
 <div class="table-responsive">
     <table class="table align-middle bg-white">
-        <thead><tr><th>Имя</th><th>Логин</th><th>Роль</th><th>Аудиторий</th><th></th></tr></thead>
+        <thead><tr><th>Имя</th><th>Логин</th><th>Роль</th><th></th></tr></thead>
         <tbody>
             @foreach ($users as $user)
-                @php $role = $user->role->code; @endphp
                 <tr>
                     <td>{{ $user->name }}</td>
                     <td>{{ $user->login }}</td>
                     <td>{{ $user->role->name }}</td>
-                    <td>{{ $role === 'teacher' ? ($roomCounts[$user->id] ?? 0) : '—' }}</td>
                     <td><a href="{{ route('users.edit', $user) }}">Изменить</a></td>
                 </tr>
             @endforeach

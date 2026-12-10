@@ -8,7 +8,7 @@ use App\Support\Aida64Parser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/* Вкладка cканирование очтета */
+/** Вкладка «Сканирование»: загрузка отчета AIDA64 в карточку компьютера. */
 class ScanController extends Controller
 {
     public function index(Request $request)

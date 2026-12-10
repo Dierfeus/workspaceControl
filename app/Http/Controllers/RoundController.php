@@ -8,7 +8,6 @@ use App\Models\Round;
 use App\Models\User;
 use App\Models\Workplace;
 use App\Models\WorkplaceCheck;
-use App\Support\Access;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +16,7 @@ use Illuminate\Validation\Rule;
 
 class RoundController extends Controller
 {
-    /* График на день */
+    /** График на день: у инженера — все техники, у техника — только его обходы и задачи. */
     public function index(Request $request)
     {
         $request->validate(['date' => ['nullable', 'date']], ['date.date' => 'Укажите дату в правильном формате.']);
