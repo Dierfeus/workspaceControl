@@ -3,7 +3,7 @@
 @section('title', 'Заявка #' . $problem->id)
 
 @section('content')
-@php $role = \App\Support\Access::role(auth()->user()); @endphp
+@php $role = auth()->user()->role->code; @endphp
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Заявка #{{ $problem->id }} @include('problems._status', ['status' => $problem->status])</h1>
     <a href="{{ route('problems.index') }}" class="btn btn-outline-secondary">К списку</a>

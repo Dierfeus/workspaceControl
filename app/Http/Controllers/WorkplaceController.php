@@ -62,7 +62,7 @@ class WorkplaceController extends Controller
         $user = auth()->user();
 
         // Преподаватель и техник видят только карточку (без правки) и только доступные им аудитории.
-        if (! Access::is(Access::ENGINEER)) {
+        if (! auth()->user()->hasRole('engineer')) {
             abort_unless(Access::canSeeRoom($user, $workplace->room_id), 403, 'Эта аудитория вам недоступна.');
 
             return view('workplaces.card', [
@@ -134,6 +134,17 @@ class WorkplaceController extends Controller
             'computer.gpu' => ['nullable', 'string', 'max:255'],
             'computer.storage' => ['nullable', 'string', 'max:5000'],
             'computer.os' => ['nullable', 'string', 'max:255'],
+        ], [
+            'room_id.required' => 'Выберите аудиторию.',
+            'room_id.exists' => 'Такой аудитории нет.',
+            'name.required' => 'Введите название рабочего места.',
+            'name.max' => 'Название слишком длинное (не более 255 символов).',
+            'name.unique' => 'В этой аудитории уже есть рабочее место с таким названием.',
+            'inventoried_at.date' => 'Дата инвентаризации указана неверно.',
+            'inventoried_at.before_or_equal' => 'Дата инвентаризации не может быть в будущем.',
+            'computer.ram_gb.integer' => 'Оперативная память должна быть целым числом гигабайт.',
+            'computer.ram_gb.min' => 'Оперативная память должна быть не меньше 1 ГБ.',
+            'computer.ram_gb.max' => 'Слишком большое значение оперативной памяти.',
         ]);
 
         DB::transaction(function () use ($workplace, $data) {

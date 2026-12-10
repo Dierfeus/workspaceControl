@@ -3,7 +3,7 @@
 @section('title', 'График обходов')
 
 @section('content')
-@php $engineer = \App\Support\Access::is('engineer'); @endphp
+@php $engineer = auth()->user()->hasRole('engineer'); @endphp
 
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
     <div class="d-flex align-items-center gap-2">

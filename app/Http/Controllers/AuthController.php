@@ -17,6 +17,9 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'login' => ['required', 'string'],
             'password' => ['required', 'string'],
+        ], [
+            'login.required' => 'Введите логин.',
+            'password.required' => 'Введите пароль.',
         ]);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {

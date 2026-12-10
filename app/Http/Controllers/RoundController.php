@@ -12,24 +12,25 @@ use App\Support\Access;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\Role;
 use Illuminate\Validation\Rule;
 
 class RoundController extends Controller
 {
-    /** График на день: у инженера — все техники, у техника — только его обходы и задачи. */
+    /* График на день */
     public function index(Request $request)
     {
-        $request->validate(['date' => ['nullable', 'date']]);
+        $request->validate(['date' => ['nullable', 'date']], ['date.date' => 'Укажите дату в правильном формате.']);
 
         $user = $request->user();
         $date = Carbon::parse($request->query('date', today()))->startOfDay();
 
-        if (Access::role($user) === Access::ENGINEER) {
+        if ($user->hasRole('engineer')) {
             $rounds = Round::attachStats(
                 Round::with('rooms')->whereDate('date', $date)->where('status', '!=', 'cancelled')->orderBy('id')->get()
             );
 
-            $technicians = User::where('role', Access::TECHNICIAN)
+            $technicians = User::role('technician')
                 ->orWhereIn('id', Round::whereDate('date', $date)->select('technician_id'))
                 ->orderBy('name')->get();
 
@@ -73,10 +74,13 @@ class RoundController extends Controller
     public function history(Request $request)
     {
         $user = $request->user();
-        $engineer = Access::role($user) === Access::ENGINEER;
+        $engineer = $user->hasRole('engineer');
 
         $request->validate([
             'technician_id' => ['nullable', 'integer'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'],
+        ], [
+            'from.date' => 'Дата «с» указана неверно.',
+            'to.date' => 'Дата «по» указана неверно.',
         ]);
         $technicianId = $engineer ? $request->integer('technician_id') : $user->id;
 
@@ -96,7 +100,7 @@ class RoundController extends Controller
         return view('rounds.history', [
             'rounds' => $rounds,
             'solved' => $solved,
-            'technicians' => $engineer ? User::where('role', Access::TECHNICIAN)->orderBy('name')->get() : collect(),
+            'technicians' => $engineer ? User::role('technician')->orderBy('name')->get() : collect(),
             'technicianId' => $technicianId,
         ]);
     }
@@ -198,7 +202,7 @@ class RoundController extends Controller
             'checks' => $round->checks()->get()->keyBy('workplace_id'),
             'problems' => Problem::open()->whereIn('workplace_id', $workplaceIds)
                 ->with(['device.category', 'author', 'technician'])->oldest('id')->get()->groupBy('workplace_id'),
-            'events' => Access::role($user) === Access::ENGINEER
+            'events' => $user->hasRole('engineer')
                 ? $round->events()->with('user')->latest('id')->get() : collect(),
             'editable' => $round->isEditable(),
         ]);
@@ -260,7 +264,10 @@ class RoundController extends Controller
             'description' => ['required_if:result,fault', 'nullable', 'string', 'max:5000'],
             'device_id' => ['nullable', 'integer', Rule::exists('devices', 'id')->where('workplace_id', $workplace->id)],
         ], [
+            'result.required' => 'Выберите результат проверки.',
+            'result.in' => 'Неверный результат проверки.',
             'description.required_if' => 'Опишите неисправность.',
+            'description.max' => 'Описание слишком длинное (не более 5000 символов).',
         ]);
 
         DB::transaction(function () use ($round, $workplace, $data, $user) {
@@ -313,8 +320,8 @@ class RoundController extends Controller
         $user = auth()->user();
 
         abort_unless(
-            Access::role($user) === Access::ENGINEER
-                || (Access::role($user) === Access::TECHNICIAN && $round->technician_id === $user->id),
+            $user->hasRole('engineer')
+                || ($user->hasRole('technician') && $round->technician_id === $user->id),
             403,
             'Этот обход вам не назначен.'
         );
@@ -324,12 +331,18 @@ class RoundController extends Controller
     {
         return $request->validate([
             'date' => ['required', 'date'],
-            'technician_id' => ['required', Rule::exists('users', 'id')->where('role', Access::TECHNICIAN)],
+            'technician_id' => ['required', Rule::exists('users', 'id')->where('role_id', Role::idOf('technician'))],
             'rooms' => ['required', 'array', 'min:1'],
             'rooms.*' => ['integer', 'exists:rooms,id'],
             'comment' => ['nullable', 'string', 'max:2000'],
         ], [
+            'date.required' => 'Укажите дату обхода.',
+            'date.date' => 'Дата указана неверно.',
+            'technician_id.required' => 'Выберите техника.',
+            'technician_id.exists' => 'Выберите техника из списка.',
             'rooms.required' => 'Выберите хотя бы одну аудиторию.',
+            'rooms.min' => 'Выберите хотя бы одну аудиторию.',
+            'comment.max' => 'Комментарий слишком длинный (не более 2000 символов).',
         ]);
     }
 
@@ -363,7 +376,7 @@ class RoundController extends Controller
     {
         return [
             'round' => $round,
-            'technicians' => User::where('role', Access::TECHNICIAN)->orderBy('name')->get(),
+            'technicians' => User::role('technician')->orderBy('name')->get(),
             'rooms' => Room::withCount('workplaces')->get()->sortBy('name', SORT_NATURAL),
             'selectedRooms' => collect(old('rooms', $selectedRooms->pluck('id')->all())),
         ];

@@ -30,7 +30,7 @@ class DeviceController extends Controller
 
     public function update(Request $request, Device $device)
     {
-        $data = $this->validated($request) + $request->validate(['workplace_id' => ['required', 'integer', 'exists:workplaces,id']]);
+        $data = $this->validated($request) + $request->validate(['workplace_id' => ['required', 'integer', 'exists:workplaces,id']], ['workplace_id.required' => 'Выберите рабочее место.', 'workplace_id.exists' => 'Рабочее место не найдено.']);
         $device->update($data);
 
         return redirect()->route('workplaces.show', $device->workplace_id)->with('success', 'Изменения сохранены.');
@@ -54,6 +54,11 @@ class DeviceController extends Controller
             'inventory_number' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:5000'],
+        ], [
+            'device_category_id.required' => 'Выберите категорию.',
+            'device_category_id.exists' => 'Такой категории нет.',
+            'name.required' => 'Введите название устройства.',
+            'name.max' => 'Название слишком длинное (не более 255 символов).',
         ]);
     }
 

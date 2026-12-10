@@ -79,7 +79,7 @@ class DatabaseSeeder extends Seeder
     private function user(string $name, string $login, string $password, string $role): User
     {
         $user = new User();
-        $user->forceFill(['name' => $name, 'login' => $login, 'password' => Hash::make($password), 'role' => $role])->save();
+        $user->forceFill(['name' => $name, 'login' => $login, 'password' => Hash::make($password), 'role_id' => \App\Models\Role::idOf($role)])->save();
 
         return $user;
     }

@@ -23,7 +23,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     // Главная: график обходов (инженер, техник) или свои заявки (преподаватель).
     Route::get('/', fn () => redirect()->route(
-        Access::is(Access::TEACHER) ? 'problems.index' : 'rounds.index'
+        auth()->user()->hasRole('teacher') ? 'problems.index' : 'rounds.index'
     ));
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 

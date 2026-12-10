@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $role = \App\Support\Access::role(auth()->user());
+    $role = auth()->user()->role->code;
     $filters = ['open' => 'Открытые', 'all' => 'Все'] + collect(\App\Models\Problem::STATUSES)->map(fn ($s) => $s[0])->all();
 @endphp
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
@@ -74,5 +74,5 @@
         </tbody>
     </table>
 </div>
-{{ $problems->links('pagination::bootstrap-5') }}
+{{ $problems->links('pagination') }}
 @endsection

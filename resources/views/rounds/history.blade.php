@@ -3,7 +3,7 @@
 @section('title', 'История обходов')
 
 @section('content')
-@php $engineer = \App\Support\Access::is('engineer'); @endphp
+@php $engineer = auth()->user()->hasRole('engineer'); @endphp
 <h1 class="h3 mb-3">История обходов</h1>
 
 <form method="GET" class="d-flex flex-wrap gap-2 mb-3">
@@ -50,7 +50,7 @@
         </tbody>
     </table>
 </div>
-{{ $rounds->links('pagination::bootstrap-5') }}
+{{ $rounds->links('pagination') }}
 
 <h2 class="h5 mt-4">Выполненные заявки</h2>
 <div class="table-responsive">

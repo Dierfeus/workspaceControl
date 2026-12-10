@@ -11,7 +11,7 @@
     @auth
         @php
             $me = auth()->user();
-            $role = \App\Support\Access::role($me);
+            $role = $me->role->code;
             $badge = \App\Support\Access::problemBadge($me);
             $firstRoute = fn (array $names) => collect($names)->first(fn ($name) => \Illuminate\Support\Facades\Route::has($name));
         @endphp
@@ -27,7 +27,7 @@
                     @endif
                     <div class="dropdown">
                         <button class="btn btn-outline-light btn-sm dropdown-toggle" data-bs-toggle="dropdown" type="button">
-                            {{ $me->name }} · {{ \App\Support\Access::ROLES[$role] ?? $role }}
+                            {{ $me->name }} · {{ $me->role->name }}
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             @if ($role === 'engineer')

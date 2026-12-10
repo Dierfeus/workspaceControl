@@ -85,9 +85,9 @@ class Problem extends Model
     /** Заявки, доступные пользователю по его роли. */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        return match (Access::role($user)) {
-            Access::ENGINEER => $query,
-            Access::TECHNICIAN => $query->where(fn ($q) => $q
+        return match ($user->role->code) {
+            'engineer' => $query,
+            'technician' => $query->where(fn ($q) => $q
                 ->where('technician_id', $user->id)
                 ->orWhere(fn ($q) => $q->whereNull('technician_id')
                     ->whereIn('workplace_id', Workplace::whereIn('room_id', Access::rooms($user)->select('id'))->select('id')))),
@@ -109,9 +109,9 @@ class Problem extends Model
     /** Статусы, которые пользователь может выставить. */
     public static function allowedStatuses(User $user): array
     {
-        return match (Access::role($user)) {
-            Access::ENGINEER => array_keys(self::STATUSES),
-            Access::TECHNICIAN => self::TECHNICIAN_STATUSES,
+        return match ($user->role->code) {
+            'engineer' => array_keys(self::STATUSES),
+            'technician' => self::TECHNICIAN_STATUSES,
             default => [],
         };
     }
@@ -119,9 +119,9 @@ class Problem extends Model
     /** Может ли пользователь менять статус этой заявки. */
     public function canBeHandledBy(User $user): bool
     {
-        return match (Access::role($user)) {
-            Access::ENGINEER => true,
-            Access::TECHNICIAN => $this->technician_id === $user->id
+        return match ($user->role->code) {
+            'engineer' => true,
+            'technician' => $this->technician_id === $user->id
                 || ($this->technician_id === null && Access::canSeeRoom($user, $this->workplace->room_id)),
             default => false,
         };

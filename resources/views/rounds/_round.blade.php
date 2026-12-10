@@ -9,7 +9,7 @@
         </div>
         <div class="d-flex gap-1">
             <a href="{{ route('rounds.show', $round) }}" class="btn btn-sm btn-primary">{{ $round->status === 'completed' ? 'Открыть' : 'Перейти к обходу' }}</a>
-            @if (\App\Support\Access::is('engineer') && $round->isEditable())
+            @if (auth()->user()->hasRole('engineer') && $round->isEditable())
                 <a href="{{ route('rounds.edit', $round) }}" class="btn btn-sm btn-outline-secondary">Изменить</a>
                 <form method="POST" action="{{ route('rounds.cancel', $round) }}" data-confirm="Отменить обход?">
                     @csrf
