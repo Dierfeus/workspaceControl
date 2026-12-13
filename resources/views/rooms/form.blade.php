@@ -3,18 +3,21 @@
 @section('title', $room->exists ? 'Изменить аудиторию' : 'Новая аудитория')
 
 @section('content')
-<h1 class="h3 mb-3">{{ $room->exists ? 'Изменить аудиторию' : 'Новая аудитория' }}</h1>
+<div class="head"><h1>{{ $room->exists ? 'Изменить аудиторию' : 'Новая аудитория' }}</h1></div>
 
-<form method="POST" action="{{ $room->exists ? route('rooms.update', $room) : route('rooms.store') }}" class="card shadow-sm card-body" style="max-width: 480px">
+<form class="card form" method="POST" action="{{ $room->exists ? route('rooms.update', $room) : route('rooms.store') }}">
     @csrf
     @if ($room->exists) @method('PUT') @endif
-    <div class="mb-3">
-        <label class="form-label" for="name">Название или номер</label>
-        <input id="name" name="name" class="form-control" required maxlength="255" value="{{ old('name', $room->name) }}">
+
+    <div class="field">
+        <label for="name">Номер или название</label>
+        <input id="name" name="name" value="{{ old('name', $room->name) }}" required>
+        @error('name')<div class="error">{{ $message }}</div>@enderror
     </div>
-    <div class="d-flex gap-2">
-        <button class="btn btn-primary">Сохранить</button>
-        <a href="{{ $room->exists ? route('rooms.show', $room) : route('rooms.index') }}" class="btn btn-outline-secondary">Отмена</a>
+
+    <div class="buttons">
+        <button class="btn primary">Сохранить</button>
+        <a href="{{ route('rooms.index') }}" class="btn">Отмена</a>
     </div>
 </form>
 @endsection

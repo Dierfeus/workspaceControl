@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RoundEvent extends Model
 {
@@ -11,7 +10,7 @@ class RoundEvent extends Model
 
     protected $fillable = ['round_id', 'user_id', 'event'];
 
-    public function user(): BelongsTo
+    public function user()
     {
         return $this->belongsTo(User::class);
     }

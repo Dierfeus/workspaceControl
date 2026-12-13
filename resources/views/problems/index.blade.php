@@ -4,69 +4,58 @@
 
 @section('content')
 @php
-    $role = auth()->user()->role->code;
-    $filters = ['open' => 'Открытые', 'all' => 'Все'] + collect(\App\Models\Problem::STATUSES)->map(fn ($s) => $s[0])->all();
+    $engineer = auth()->user()->isEngineer();
+    $filters = ['open' => 'Открытые', 'all' => 'Все'] + \App\Models\Problem::STATUSES;
 @endphp
-<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Заявки о неисправностях</h1>
-    <a href="{{ route('problems.create') }}" class="btn btn-primary">Сообщить о проблеме</a>
+
+<div class="head">
+    <h1>Заявки о неисправностях</h1>
+    <a href="{{ route('problems.create') }}" class="btn primary">Создать заявку</a>
 </div>
 
-<form method="GET" class="d-flex flex-wrap gap-2 mb-3">
-    <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Статус">
+<form class="filters" method="GET">
+    <select name="status" onchange="this.form.submit()">
         @foreach ($filters as $key => $label)
-            <option value="{{ $key }}" @selected($filter === $key)>{{ $label }}</option>
+            <option value="{{ $key }}" @selected($status == $key)>{{ $label }}</option>
         @endforeach
     </select>
-    @if ($role === 'engineer')
-        <select name="technician_id" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Техник">
+    @if ($engineer)
+        <select name="technician_id" onchange="this.form.submit()">
             <option value="">Все техники</option>
             @foreach ($technicians as $technician)
-                <option value="{{ $technician->id }}" @selected($technicianId === $technician->id)>{{ $technician->name }}</option>
+                <option value="{{ $technician->id }}" @selected($technicianId == $technician->id)>{{ $technician->name }}</option>
             @endforeach
         </select>
     @endif
 </form>
 
-<div class="table-responsive">
-    <table class="table table-hover align-middle bg-white">
+<div class="table-wrap">
+    <table>
         <thead>
-            <tr>
-                <th>№</th>
-                <th>Создана</th>
-                <th>Аудитория / место</th>
-                <th>Проблема</th>
-                <th>Автор</th>
-                <th>Техник</th>
-                <th>Статус</th>
-            </tr>
+            <tr><th>№</th><th>Создана</th><th>Аудитория / место</th><th>Проблема</th><th>Автор</th><th>Техник</th><th>Статус</th></tr>
         </thead>
         <tbody>
             @forelse ($problems as $problem)
                 <tr>
-                    <td><a href="{{ route('problems.show', $problem) }}">#{{ $problem->id }}</a></td>
-                    <td class="text-nowrap">{{ $problem->created_at->format('d.m.Y H:i') }}</td>
+                    <td><a href="{{ route('problems.show', $problem) }}">{{ $problem->id }}</a></td>
+                    <td class="nowrap">{{ $problem->created_at->format('d.m.Y H:i') }}</td>
                     <td>
                         {{ $problem->workplace->room->name }} — {{ $problem->workplace->name }}
-                        @if ($problem->device)<div class="small text-muted">{{ $problem->device->category->name }} «{{ $problem->device->name }}»</div>@endif
+                        @if ($problem->device)<div class="small muted">{{ $problem->device->category->name }} «{{ $problem->device->name }}»</div>@endif
                     </td>
-                    <td>
-                        <a href="{{ route('problems.show', $problem) }}" class="text-decoration-none text-body">{{ \Illuminate\Support\Str::limit($problem->description, 80) }}</a>
-                    </td>
+                    <td><a href="{{ route('problems.show', $problem) }}" style="color: inherit">{{ \Illuminate\Support\Str::limit($problem->description, 80) }}</a></td>
                     <td>{{ $problem->author?->name ?? '—' }}</td>
                     <td>
-                        @if ($role === 'engineer' && $problem->isOpen())
-                            @include('problems._assign', ['problem' => $problem, 'technicians' => $technicians])
+                        @if ($engineer && $problem->isOpen())
+                            @include('problems._assign')
                         @else
                             {{ $problem->technician?->name ?? '—' }}
                         @endif
                     </td>
-                    <td>
-                        @include('problems._status', ['status' => $problem->status])
-                    </td>
+                    <td><span class="badge s-{{ $problem->status }}">{{ $problem->statusName() }}</span></td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="text-muted">Заявок нет.</td></tr>
+                <tr><td colspan="7" class="empty">Заявок нет.</td></tr>
             @endforelse
         </tbody>
     </table>

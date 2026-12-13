@@ -3,13 +3,13 @@
 @section('title', 'Пользователи')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Пользователи и роли</h1>
-    <a href="{{ route('users.create') }}" class="btn btn-primary">Добавить пользователя</a>
+<div class="head">
+    <h1>Пользователи</h1>
+    <a href="{{ route('users.create') }}" class="btn primary">Добавить пользователя</a>
 </div>
 
-<div class="table-responsive">
-    <table class="table align-middle bg-white">
+<div class="table-wrap">
+    <table>
         <thead><tr><th>Имя</th><th>Логин</th><th>Роль</th><th></th></tr></thead>
         <tbody>
             @foreach ($users as $user)
@@ -17,7 +17,7 @@
                     <td>{{ $user->name }}</td>
                     <td>{{ $user->login }}</td>
                     <td>{{ $user->role->name }}</td>
-                    <td><a href="{{ route('users.edit', $user) }}">Изменить</a></td>
+                    <td class="right"><a href="{{ route('users.edit', $user) }}">Изменить</a></td>
                 </tr>
             @endforeach
         </tbody>

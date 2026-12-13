@@ -5,20 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\Problem;
 use App\Models\Room;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class RoomController extends Controller
 {
     public function index()
     {
-        $rooms = Room::withCount('workplaces')->get()->sortBy('name', SORT_NATURAL);
+        $rooms = Room::withCount([
+            'workplaces',
+            'problems as open_problems_count' => fn ($query) => $query->whereIn('problems.status', Problem::OPEN),
+        ])->get()->sortBy('name', SORT_NATURAL);
 
-        $open = Problem::open()
-            ->join('workplaces', 'workplaces.id', '=', 'problems.workplace_id')
-            ->selectRaw('workplaces.room_id as room_id, count(*) as c')
-            ->groupBy('workplaces.room_id')->pluck('c', 'room_id');
-
-        return view('rooms.index', compact('rooms', 'open'));
+        return view('rooms.index', compact('rooms'));
     }
 
     public function create()
@@ -28,7 +25,15 @@ class RoomController extends Controller
 
     public function store(Request $request)
     {
-        $room = Room::create($this->validated($request, null));
+        $data = $request->validate([
+            'name' => 'required|max:255|unique:rooms,name',
+        ], [
+            'name.required' => 'Введите номер или название аудитории.',
+            'name.max' => 'Название слишком длинное.',
+            'name.unique' => 'Такая аудитория уже есть.',
+        ]);
+
+        $room = Room::create($data);
 
         return redirect()->route('rooms.show', $room)->with('success', 'Аудитория добавлена.');
     }
@@ -37,7 +42,7 @@ class RoomController extends Controller
     {
         $workplaces = $room->workplaces()->with('computer')->withCount([
             'devices',
-            'problems as open_problems_count' => fn ($query) => $query->open(),
+            'problems as open_problems_count' => fn ($query) => $query->whereIn('status', Problem::OPEN),
         ])->get()->sortBy('name', SORT_NATURAL);
 
         return view('rooms.show', compact('room', 'workplaces'));
@@ -50,7 +55,15 @@ class RoomController extends Controller
 
     public function update(Request $request, Room $room)
     {
-        $room->update($this->validated($request, $room));
+        $data = $request->validate([
+            'name' => 'required|max:255|unique:rooms,name,' . $room->id,
+        ], [
+            'name.required' => 'Введите номер или название аудитории.',
+            'name.max' => 'Название слишком длинное.',
+            'name.unique' => 'Такая аудитория уже есть.',
+        ]);
+
+        $room->update($data);
 
         return redirect()->route('rooms.show', $room)->with('success', 'Изменения сохранены.');
     }
@@ -60,16 +73,5 @@ class RoomController extends Controller
         $room->delete();
 
         return redirect()->route('rooms.index')->with('success', 'Аудитория удалена вместе с рабочими местами.');
-    }
-
-    private function validated(Request $request, ?Room $room): array
-    {
-        return $request->validate([
-            'name' => ['required', 'string', 'max:255', Rule::unique('rooms', 'name')->ignore($room?->id)],
-        ], [
-            'name.required' => 'Введите номер или название аудитории.',
-            'name.max' => 'Название слишком длинное (не более 255 символов).',
-            'name.unique' => 'Такая аудитория уже есть.',
-        ]);
     }
 }

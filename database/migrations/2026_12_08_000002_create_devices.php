@@ -11,11 +11,22 @@ return new class extends Migration
     {
         Schema::create('device_categories', function (Blueprint $table) {
             $table->id();
-            $table->string('code')->unique();
             $table->string('name');
-            // Обязательная периферия: показывается в карточке, если не указана.
+            // Обязательная периферия: если её нет у места, карточка предложит добавить.
             $table->boolean('is_required')->default(false);
         });
+
+        DB::table('device_categories')->insert([
+            ['name' => 'Монитор', 'is_required' => true],
+            ['name' => 'Клавиатура', 'is_required' => true],
+            ['name' => 'Мышь', 'is_required' => true],
+            ['name' => 'Наушники / гарнитура', 'is_required' => false],
+            ['name' => 'Веб-камера', 'is_required' => false],
+            ['name' => 'ИБП', 'is_required' => false],
+            ['name' => 'Принтер', 'is_required' => false],
+            ['name' => 'Сканер', 'is_required' => false],
+            ['name' => 'Другое', 'is_required' => false],
+        ]);
 
         Schema::create('devices', function (Blueprint $table) {
             $table->id();
@@ -29,19 +40,6 @@ return new class extends Migration
             $table->text('note')->nullable();
             $table->timestamps();
         });
-
-        // Справочник типов оборудования (первые три — обязательная периферия).
-        DB::table('device_categories')->insert([
-            ['code' => 'monitor', 'name' => 'Монитор', 'is_required' => true],
-            ['code' => 'keyboard', 'name' => 'Клавиатура', 'is_required' => true],
-            ['code' => 'mouse', 'name' => 'Мышь', 'is_required' => true],
-            ['code' => 'headset', 'name' => 'Наушники / гарнитура', 'is_required' => false],
-            ['code' => 'webcam', 'name' => 'Веб-камера', 'is_required' => false],
-            ['code' => 'ups', 'name' => 'ИБП', 'is_required' => false],
-            ['code' => 'printer', 'name' => 'Принтер', 'is_required' => false],
-            ['code' => 'scanner', 'name' => 'Сканер', 'is_required' => false],
-            ['code' => 'other', 'name' => 'Другое', 'is_required' => false],
-        ]);
     }
 
     public function down(): void

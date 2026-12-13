@@ -38,7 +38,6 @@ return new class extends Migration
             $table->string('gpu')->nullable();
             $table->text('storage')->nullable();
             $table->string('os')->nullable();
-            $table->json('extra')->nullable();
             $table->timestamps();
         });
     }

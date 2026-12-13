@@ -3,26 +3,26 @@
 @section('title', 'Аудитории')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Аудитории</h1>
-    <a href="{{ route('rooms.create') }}" class="btn btn-primary">Добавить аудиторию</a>
+<div class="head">
+    <h1>Аудитории</h1>
+    @if (auth()->user()->isEngineer())
+        <a href="{{ route('rooms.create') }}" class="btn primary">Добавить аудиторию</a>
+    @endif
 </div>
 
-<div class="row g-3">
+<div class="grid cols-2">
     @forelse ($rooms as $room)
-        <div class="col-sm-6 col-lg-4">
-            <a href="{{ route('rooms.show', $room) }}" class="card shadow-sm h-100 text-decoration-none text-body">
-                <div class="card-body">
-                    <div class="h5">{{ $room->name }}</div>
-                    <div class="text-muted">Рабочих мест: {{ $room->workplaces_count }}</div>
-                    @if (($open[$room->id] ?? 0) > 0)
-                        <span class="badge bg-warning text-dark">Нерешённых проблем: {{ $open[$room->id] }}</span>
-                    @endif
-                </div>
-            </a>
-        </div>
+        <a href="{{ route('rooms.show', $room) }}" class="card" style="color: inherit; text-decoration: none; margin: 0">
+            <div class="row">
+                <h2 style="margin: 0">Аудитория {{ $room->name }}</h2>
+                @if ($room->open_problems_count)
+                    <span class="badge s-new">заявок: {{ $room->open_problems_count }}</span>
+                @endif
+            </div>
+            <div class="muted">Рабочих мест: {{ $room->workplaces_count }}</div>
+        </a>
     @empty
-        <div class="col-12"><div class="alert alert-info">Аудиторий пока нет. Добавьте первую.</div></div>
+        <p class="muted">Аудиторий пока нет.</p>
     @endforelse
 </div>
 @endsection

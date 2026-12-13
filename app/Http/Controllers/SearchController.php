@@ -4,44 +4,28 @@ namespace App\Http\Controllers;
 
 use App\Models\Computer;
 use App\Models\Device;
-use App\Models\Workplace;
 use Illuminate\Http\Request;
 
+/** Поиск по инвентарному номеру или имени компьютера. */
 class SearchController extends Controller
 {
-    public function __invoke(Request $request)
+    public function index(Request $request)
     {
-        $search = trim((string) $request->query('q'));
-        $results = collect();
+        $search = trim($request->query('q', ''));
+        $computers = collect();
+        $devices = collect();
 
-        if ($search !== '') {
-            $like = "%{$search}%";
-
-            $computers = Workplace::with(['room', 'computer'])
-                ->whereHas('computer', fn ($query) => $query
-                    ->where('inventory_number', 'like', $like)
-                    ->orWhere('name', 'like', $like))
-                ->get()
-                ->map(fn (Workplace $workplace) => [
-                    'category' => 'Компьютер',
-                    'name' => $workplace->computer->name,
-                    'inventory_number' => $workplace->computer->inventory_number,
-                    'workplace' => $workplace,
-                ]);
+        if ($search != '') {
+            $computers = Computer::with('workplace.room')
+                ->where('inventory_number', 'like', "%$search%")
+                ->orWhere('name', 'like', "%$search%")
+                ->get();
 
             $devices = Device::with(['category', 'workplace.room'])
-                ->where('inventory_number', 'like', $like)
-                ->get()
-                ->map(fn (Device $device) => [
-                    'category' => $device->category->name,
-                    'name' => $device->name,
-                    'inventory_number' => $device->inventory_number,
-                    'workplace' => $device->workplace,
-                ]);
-
-            $results = $computers->toBase()->merge($devices);
+                ->where('inventory_number', 'like', "%$search%")
+                ->get();
         }
 
-        return view('search.index', compact('search', 'results'));
+        return view('search.index', compact('search', 'computers', 'devices'));
     }
 }

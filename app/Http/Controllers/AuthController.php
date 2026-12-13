@@ -14,21 +14,21 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'login' => ['required', 'string'],
-            'password' => ['required', 'string'],
+        $data = $request->validate([
+            'login' => 'required',
+            'password' => 'required',
         ], [
             'login.required' => 'Введите логин.',
             'password.required' => 'Введите пароль.',
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt($data)) {
             return back()->withErrors(['login' => 'Неверный логин или пароль.'])->onlyInput('login');
         }
 
         $request->session()->regenerate();
 
-        return redirect()->intended('/');
+        return redirect('/');
     }
 
     public function logout(Request $request)

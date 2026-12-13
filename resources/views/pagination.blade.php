@@ -1,15 +1,17 @@
 @if ($paginator->hasPages())
-    <nav class="d-flex justify-content-between align-items-center my-3">
+    <div class="pager">
         @if ($paginator->onFirstPage())
-            <span class="btn btn-outline-secondary disabled">« Назад</span>
+            <span class="btn sm muted">← Назад</span>
         @else
-            <a class="btn btn-outline-secondary" href="{{ $paginator->previousPageUrl() }}">« Назад</a>
+            <a class="btn sm" href="{{ $paginator->previousPageUrl() }}">← Назад</a>
         @endif
-        <span class="text-muted">Страница {{ $paginator->currentPage() }} из {{ $paginator->lastPage() }}</span>
+
+        <span class="muted">Страница {{ $paginator->currentPage() }} из {{ $paginator->lastPage() }}</span>
+
         @if ($paginator->hasMorePages())
-            <a class="btn btn-outline-secondary" href="{{ $paginator->nextPageUrl() }}">Вперёд »</a>
+            <a class="btn sm" href="{{ $paginator->nextPageUrl() }}">Вперёд →</a>
         @else
-            <span class="btn btn-outline-secondary disabled">Вперёд »</span>
+            <span class="btn sm muted">Вперёд →</span>
         @endif
-    </nav>
+    </div>
 @endif

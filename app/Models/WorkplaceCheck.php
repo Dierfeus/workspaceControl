@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkplaceCheck extends Model
 {
@@ -12,10 +11,5 @@ class WorkplaceCheck extends Model
     protected function casts(): array
     {
         return ['checked_at' => 'datetime'];
-    }
-
-    public function workplace(): BelongsTo
-    {
-        return $this->belongsTo(Workplace::class);
     }
 }

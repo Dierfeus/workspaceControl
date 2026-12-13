@@ -1,32 +1,32 @@
-{{-- Карточка одного обхода в графике. --}}
-<div class="border rounded p-2 mb-2 bg-white">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+{{-- Карточка одного обхода в графике --}}
+<div class="round">
+    <div class="row">
         <div>
             @foreach ($round->rooms->sortBy('name', SORT_NATURAL) as $room)
-                <span class="badge text-bg-light border">{{ $room->name }}</span>
+                <span class="tag">{{ $room->name }}</span>
             @endforeach
-            @include('rounds._status', ['status' => $round->status])
+            <span class="badge r-{{ $round->status }}">{{ $round->statusName() }}</span>
         </div>
-        <div class="d-flex gap-1">
-            <a href="{{ route('rounds.show', $round) }}" class="btn btn-sm btn-primary">{{ $round->status === 'completed' ? 'Открыть' : 'Перейти к обходу' }}</a>
-            @if (auth()->user()->hasRole('engineer') && $round->isEditable())
-                <a href="{{ route('rounds.edit', $round) }}" class="btn btn-sm btn-outline-secondary">Изменить</a>
-                <form method="POST" action="{{ route('rounds.cancel', $round) }}" data-confirm="Отменить обход?">
+        <div class="buttons">
+            <a href="{{ route('rounds.show', $round) }}" class="btn sm primary">{{ $round->status == 'completed' ? 'Открыть' : 'Перейти к обходу' }}</a>
+            @if (auth()->user()->isEngineer() && $round->isEditable())
+                <a href="{{ route('rounds.edit', $round) }}" class="btn sm">Изменить</a>
+                <form class="inline" method="POST" action="{{ route('rounds.cancel', $round) }}" onsubmit="return confirm('Отменить обход?')">
                     @csrf
-                    <button class="btn btn-sm btn-outline-danger">Отменить</button>
+                    <button class="btn sm danger">Отменить</button>
                 </form>
             @endif
         </div>
     </div>
-    <div class="row g-2 mt-1 align-items-center small">
-        <div class="col-sm-5">@include('rounds._progress', ['checked' => $round->checked_total, 'total' => $round->workplaces_total])</div>
-        <div class="col-sm-7 text-sm-end">
-            Рабочих мест: <strong>{{ $round->workplaces_total }}</strong> ·
-            новых проблем: <strong class="{{ $round->new_problems ? 'text-danger' : '' }}">{{ $round->new_problems }}</strong> ·
-            нерешённых: <strong class="{{ $round->open_problems ? 'text-warning' : '' }}">{{ $round->open_problems }}</strong>
+
+    <div class="row small" style="margin-top: 10px">
+        <div style="flex: 1; min-width: 180px">@include('rounds._progress', ['checked' => $round->checked(), 'total' => $round->total()])</div>
+        <div class="muted">
+            Нерешённых заявок: <strong>{{ $round->openProblems()->count() }}</strong>
         </div>
     </div>
+
     @if ($round->comment)
-        <div class="small text-muted mt-1" style="white-space: pre-line">{{ $round->comment }}</div>
+        <div class="small muted pre" style="margin-top: 8px">{{ $round->comment }}</div>
     @endif
 </div>

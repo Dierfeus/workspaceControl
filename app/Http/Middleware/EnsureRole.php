@@ -5,12 +5,14 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 
-/** Пропускает только пользователей с нужной ролью: ->middleware(EnsureRole::class . ':engineer,technician') */
+/** Пропускает пользователя, только если его роль есть в списке: ->middleware('role:engineer,technician') */
 class EnsureRole
 {
     public function handle(Request $request, Closure $next, string ...$roles)
     {
-        abort_unless($request->user()?->hasRole(...$roles), 403, 'Недостаточно прав.');
+        if (! in_array($request->user()->role->code, $roles)) {
+            abort(403, 'Недостаточно прав.');
+        }
 
         return $next($request);
     }

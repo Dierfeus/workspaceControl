@@ -2,15 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable
 {
-    protected $fillable = ['name', 'login', 'password'];
-    protected $attributes = ['role_id' => 1];
+    protected $fillable = ['name', 'login', 'password', 'role_id'];
+
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
@@ -18,20 +15,24 @@ class User extends Authenticatable
         return ['password' => 'hashed'];
     }
 
-    public function role(): BelongsTo
+    public function role()
     {
         return $this->belongsTo(Role::class);
     }
 
-    public function hasRole(string ...$codes): bool
+    public function isEngineer(): bool
     {
-        return in_array($this->getRelationValue('role')?->code, $codes, true);
+        return $this->role->code === 'engineer';
     }
 
-    /** Пользователи с ролью: User::role('technician')->get() */
-    #[Scope]
-    protected function withRole(Builder $query, string ...$codes): void
+    public function isTechnician(): bool
     {
-        $query->whereHas('role', fn($q) => $q->whereIn('code', $codes));
+        return $this->role->code === 'technician';
+    }
+
+    /** Все техники по имени. */
+    public static function technicians()
+    {
+        return self::whereHas('role', fn ($query) => $query->where('code', 'technician'))->orderBy('name')->get();
     }
 }

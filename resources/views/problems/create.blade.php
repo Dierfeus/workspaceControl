@@ -3,43 +3,49 @@
 @section('title', 'Новая заявка')
 
 @section('content')
-<h1 class="h3 mb-3">Сообщить о проблеме</h1>
+@php
+    // Какое рабочее место выбрано (из ссылки или после ошибки формы)
+    $workplaceId = old('workplace_id', $selected);
+    $roomId = $rooms->first(fn ($room) => $room->workplaces->contains('id', $workplaceId))?->id;
+@endphp
+<div class="head"><h1>Новая заявка</h1></div>
 
-@if ($rooms->isEmpty())
-    <div class="alert alert-warning">Вам пока не доступна ни одна аудитория. Обратитесь к инженеру.</div>
-@else
-<form method="POST" action="{{ route('problems.store') }}" class="card shadow-sm card-body" style="max-width: 720px">
+<form class="card form" method="POST" action="{{ route('problems.store') }}">
     @csrf
-    <div class="mb-3">
-        <label class="form-label" for="room">Аудитория</label>
-        <select id="room" class="form-select" required>
+
+    <div class="field">
+        <label for="room">Аудитория</label>
+        <select id="room" required>
             <option value="">Выберите аудиторию</option>
             @foreach ($rooms as $room)
-                <option value="{{ $room->id }}" @selected($selected?->room_id === $room->id)>{{ $room->name }}</option>
+                <option value="{{ $room->id }}" @selected($roomId == $room->id)>{{ $room->name }}</option>
             @endforeach
         </select>
     </div>
-    <div class="mb-3">
-        <label class="form-label" for="workplace">Рабочее место</label>
-        <select id="workplace" name="workplace_id" class="form-select" required>
+
+    <div class="field">
+        <label for="workplace">Рабочее место</label>
+        <select id="workplace" name="workplace_id" required>
             <option value="">Выберите рабочее место</option>
             @foreach ($rooms as $room)
                 @foreach ($room->workplaces->sortBy('name', SORT_NATURAL) as $workplace)
-                    <option value="{{ $workplace->id }}" data-room="{{ $room->id }}" @selected((int) old('workplace_id', $selected?->id) === $workplace->id)>
+                    <option value="{{ $workplace->id }}" data-room="{{ $room->id }}" @selected($workplaceId == $workplace->id)>
                         {{ $workplace->name }}{{ $workplace->computer?->name ? ' · ' . $workplace->computer->name : '' }}
                     </option>
                 @endforeach
             @endforeach
         </select>
+        @error('workplace_id')<div class="error">{{ $message }}</div>@enderror
     </div>
-    <div class="mb-3">
-        <label class="form-label" for="device">Оборудование <span class="text-muted">(необязательно)</span></label>
-        <select id="device" name="device_id" class="form-select">
+
+    <div class="field">
+        <label for="device">Оборудование <span class="muted">(необязательно)</span></label>
+        <select id="device" name="device_id">
             <option value="">Компьютер целиком / не выбрано</option>
             @foreach ($rooms as $room)
                 @foreach ($room->workplaces as $workplace)
                     @foreach ($workplace->devices as $device)
-                        <option value="{{ $device->id }}" data-workplace="{{ $workplace->id }}" @selected((int) old('device_id') === $device->id)>
+                        <option value="{{ $device->id }}" data-workplace="{{ $workplace->id }}" @selected(old('device_id') == $device->id)>
                             {{ $device->category->name }} «{{ $device->name }}»
                         </option>
                     @endforeach
@@ -47,44 +53,42 @@
             @endforeach
         </select>
     </div>
-    <div class="mb-3">
-        <label class="form-label" for="description">Описание неисправности</label>
-        <textarea id="description" name="description" rows="4" class="form-control" required maxlength="5000">{{ old('description') }}</textarea>
+
+    <div class="field">
+        <label for="description">Описание неисправности</label>
+        <textarea id="description" name="description" rows="4" required>{{ old('description') }}</textarea>
+        @error('description')<div class="error">{{ $message }}</div>@enderror
     </div>
-    <div class="mb-3">
-        <label class="form-label" for="comment">Комментарий <span class="text-muted">(необязательно)</span></label>
-        <textarea id="comment" name="comment" rows="2" class="form-control" maxlength="5000">{{ old('comment') }}</textarea>
+
+    <div class="field">
+        <label for="comment">Комментарий <span class="muted">(необязательно)</span></label>
+        <textarea id="comment" name="comment" rows="2">{{ old('comment') }}</textarea>
     </div>
-    <div class="d-flex gap-2">
-        <button class="btn btn-primary">Отправить</button>
-        <a href="{{ route('problems.index') }}" class="btn btn-outline-secondary">Отмена</a>
+
+    <div class="buttons">
+        <button class="btn primary">Создать заявку</button>
+        <a href="{{ route('problems.index') }}" class="btn">Отмена</a>
     </div>
 </form>
 
 <script>
-    // Списки зависят друг от друга: аудитория → рабочее место → устройство.
+    // Списки зависят друг от друга: аудитория → рабочее место → устройство
     const room = document.getElementById('room');
     const workplace = document.getElementById('workplace');
     const device = document.getElementById('device');
 
     function narrow(select, key, value) {
         for (const option of select.options) {
-            if (!option.value) continue;
-            const visible = value !== '' && option.dataset[key] === value;
-            option.hidden = !visible;
-            option.disabled = !visible;
+            if (option.value === '') continue;
+            const show = option.dataset[key] === value;
+            option.hidden = !show;
+            option.disabled = !show;
         }
-        if (select.selectedOptions[0] && select.selectedOptions[0].disabled) select.value = '';
+        if (select.selectedOptions[0].disabled) select.value = '';
     }
 
-    function refresh() {
-        narrow(workplace, 'room', room.value);
-        narrow(device, 'workplace', workplace.value);
-    }
-
-    room.addEventListener('change', refresh);
-    workplace.addEventListener('change', () => narrow(device, 'workplace', workplace.value));
-    refresh();
+    room.onchange = () => { narrow(workplace, 'room', room.value); narrow(device, 'workplace', workplace.value); };
+    workplace.onchange = () => narrow(device, 'workplace', workplace.value);
+    room.onchange();
 </script>
-@endif
 @endsection

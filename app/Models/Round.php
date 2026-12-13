@@ -2,20 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Round extends Model
 {
-    /** Статус => [подпись, цвет Bootstrap]. */
     public const STATUSES = [
-        'planned' => ['Запланирован', 'secondary'],
-        'in_progress' => ['Идёт', 'warning'],
-        'completed' => ['Завершён', 'success'],
-        'cancelled' => ['Отменён', 'dark'],
+        'planned' => 'Запланирован',
+        'in_progress' => 'Идёт',
+        'completed' => 'Завершён',
+        'cancelled' => 'Отменён',
     ];
 
     protected $fillable = ['technician_id', 'date', 'comment', 'status', 'started_at', 'finished_at', 'created_by'];
@@ -25,69 +20,65 @@ class Round extends Model
         return ['date' => 'date', 'started_at' => 'datetime', 'finished_at' => 'datetime'];
     }
 
-    public function technician(): BelongsTo
+    public function technician()
     {
         return $this->belongsTo(User::class, 'technician_id');
     }
 
-    public function rooms(): BelongsToMany
+    public function rooms()
     {
         return $this->belongsToMany(Room::class, 'round_rooms');
     }
 
-    public function checks(): HasMany
+    public function checks()
     {
         return $this->hasMany(WorkplaceCheck::class);
     }
 
-    public function events(): HasMany
+    public function events()
     {
         return $this->hasMany(RoundEvent::class);
     }
 
+    public function statusName(): string
+    {
+        return self::STATUSES[$this->status];
+    }
+
+    /** Обход можно менять, пока он не завершён и не отменён. */
     public function isEditable(): bool
     {
-        return in_array($this->status, ['planned', 'in_progress'], true);
+        return in_array($this->status, ['planned', 'in_progress']);
     }
 
-    public function log(string $event, ?User $by): void
+    /** Записывает событие в журнал обхода. */
+    public function log(string $text): void
     {
-        $this->events()->create(['user_id' => $by?->id, 'event' => $event]);
+        $this->events()->create(['user_id' => auth()->id(), 'event' => $text]);
     }
 
-    /**
-     * Добавляет к обходам счетчики (несколькими запросами на всю коллекцию):
-     * workplaces_total, checked_total, open_problems, new_problems.
-     */
-    public static function attachStats(Collection $rounds): Collection
+    /** Сколько рабочих мест в аудиториях обхода. */
+    public function total(): int
     {
-        $rounds->loadMissing('rooms');
+        return Workplace::whereIn('room_id', $this->rooms->pluck('id'))->count();
+    }
 
-        $roomIds = $rounds->pluck('rooms')->flatten()->pluck('id')->unique()->values();
+    /** Сколько рабочих мест уже отмечено. */
+    public function checked(): int
+    {
+        return $this->checks()->count();
+    }
 
-        $workplaces = Workplace::whereIn('room_id', $roomIds)
-            ->selectRaw('room_id, count(*) as c')->groupBy('room_id')->pluck('c', 'room_id');
+    /** Нерешённые заявки в аудиториях обхода. */
+    public function openProblems()
+    {
+        return Problem::whereIn('status', Problem::OPEN)
+            ->whereIn('workplace_id', Workplace::whereIn('room_id', $this->rooms->pluck('id'))->pluck('id'));
+    }
 
-        $problems = Problem::open()
-            ->join('workplaces', 'workplaces.id', '=', 'problems.workplace_id')
-            ->whereIn('workplaces.room_id', $roomIds)
-            ->selectRaw('workplaces.room_id as room_id, problems.status as st, count(*) as c')
-            ->groupBy('workplaces.room_id', 'problems.status')
-            ->get();
-
-        $checks = WorkplaceCheck::whereIn('round_id', $rounds->pluck('id'))
-            ->selectRaw('round_id, count(*) as c')->groupBy('round_id')->pluck('c', 'round_id');
-
-        foreach ($rounds as $round) {
-            $ids = $round->rooms->pluck('id')->all();
-            $inRooms = $problems->whereIn('room_id', $ids);
-
-            $round->workplaces_total = (int) collect($ids)->sum(fn ($id) => $workplaces[$id] ?? 0);
-            $round->checked_total = (int) ($checks[$round->id] ?? 0);
-            $round->open_problems = (int) $inRooms->sum('c');
-            $round->new_problems = (int) $inRooms->where('st', 'new')->sum('c');
-        }
-
-        return $rounds;
+    /** Названия аудиторий через запятую. */
+    public function roomNames(): string
+    {
+        return $this->rooms->pluck('name')->sortBy(fn ($name) => $name, SORT_NATURAL)->implode(', ');
     }
 }

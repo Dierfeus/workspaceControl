@@ -1,17 +1,13 @@
-{{-- Быстрая смена статуса: выбор в списке сразу отправляет форму. --}}
-@php
-    $allowed = \App\Models\Problem::allowedStatuses(auth()->user());
-    $canChange = $allowed !== [] && $problem->canBeHandledBy(auth()->user());
-@endphp
-@if ($canChange)
-    <form method="POST" action="{{ route('problems.status', $problem) }}" class="d-inline-block">
+{{-- Быстрая смена статуса: выбор сразу отправляет форму. --}}
+@if ($problem->canBeHandledBy(auth()->user()))
+    <form class="inline" method="POST" action="{{ route('problems.status', $problem) }}">
         @csrf
-        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Статус заявки">
-            @unless (in_array($problem->status, $allowed, true))
-                <option selected disabled>{{ \App\Models\Problem::STATUSES[$problem->status][0] }}</option>
-            @endunless
-            @foreach ($allowed as $key)
-                <option value="{{ $key }}" @selected($key === $problem->status)>{{ \App\Models\Problem::STATUSES[$key][0] }}</option>
+        <select class="sm" name="status" onchange="this.form.submit()">
+            @if (! in_array($problem->status, \App\Models\Problem::allowedStatuses(auth()->user())))
+                <option selected disabled>{{ $problem->statusName() }}</option>
+            @endif
+            @foreach (\App\Models\Problem::allowedStatuses(auth()->user()) as $key)
+                <option value="{{ $key }}" @selected($key == $problem->status)>{{ \App\Models\Problem::STATUSES[$key] }}</option>
             @endforeach
         </select>
     </form>

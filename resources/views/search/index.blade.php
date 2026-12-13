@@ -3,31 +3,33 @@
 @section('title', 'Поиск')
 
 @section('content')
-<h1 class="h3 mb-3">Поиск: {{ $search }}</h1>
+<div class="head"><h1>Поиск: {{ $search }}</h1></div>
 
-<div class="table-responsive">
-    <table class="table table-hover bg-white">
+<div class="table-wrap">
+    <table>
         <thead>
-            <tr>
-                <th>Оборудование</th>
-                <th>Название / имя ПК</th>
-                <th>Инв. номер</th>
-                <th>Аудитория</th>
-                <th>Рабочее место</th>
-            </tr>
+            <tr><th>Что</th><th>Название</th><th>Инв. номер</th><th>Где</th></tr>
         </thead>
         <tbody>
-            @forelse ($results as $result)
+            @foreach ($computers as $computer)
                 <tr>
-                    <td>{{ $result['category'] }}</td>
-                    <td>{{ $result['name'] ?? '—' }}</td>
-                    <td>{{ $result['inventory_number'] ?? '—' }}</td>
-                    <td><a href="{{ route('rooms.show', $result['workplace']->room) }}">{{ $result['workplace']->room->name }}</a></td>
-                    <td><a href="{{ route('workplaces.show', $result['workplace']) }}">{{ $result['workplace']->name }}</a></td>
+                    <td>Компьютер</td>
+                    <td>{{ $computer->name ?? '—' }}</td>
+                    <td>{{ $computer->inventory_number ?? '—' }}</td>
+                    <td><a href="{{ route('workplaces.show', $computer->workplace) }}">{{ $computer->workplace->room->name }} — {{ $computer->workplace->name }}</a></td>
                 </tr>
-            @empty
-                <tr><td colspan="5" class="text-muted">Ничего не найдено.</td></tr>
-            @endforelse
+            @endforeach
+            @foreach ($devices as $device)
+                <tr>
+                    <td>{{ $device->category->name }}</td>
+                    <td>{{ $device->name }}</td>
+                    <td>{{ $device->inventory_number }}</td>
+                    <td><a href="{{ route('workplaces.show', $device->workplace) }}">{{ $device->workplace->room->name }} — {{ $device->workplace->name }}</a></td>
+                </tr>
+            @endforeach
+            @if ($computers->isEmpty() && $devices->isEmpty())
+                <tr><td colspan="4" class="empty">Ничего не найдено.</td></tr>
+            @endif
         </tbody>
     </table>
 </div>
