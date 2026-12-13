@@ -89,7 +89,7 @@ class Problem extends Model
     /** Число на вкладке «Заявки»: у инженера новые, у техника его нерешённые. */
     public static function badge(User $user): int
     {
-        return match ($user->role->code) {
+        return match ($user->getRelationValue('role')?->code) {
             'engineer' => self::where('status', 'new')->count(),
             default => self::where('technician_id', $user->id)->open()->count(),
         };

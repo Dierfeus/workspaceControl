@@ -8,7 +8,6 @@ class Aida64parserVersion2
     {
         $text = self::toUtf8($raw);
 
-        // Ключ в отчёте => поле Computer::FIELDS
         $keys = [
             'Имя компьютера'           => 'name',
             'Производитель системы'    => 'manufacturer',
@@ -19,7 +18,6 @@ class Aida64parserVersion2
             'Системная память'         => 'ram_gb',
             'Видеоадаптер'             => 'gpu',
             'Дисковый накопитель'      => 'storage',
-            // 'Инвентарный номер' в AIDA64 нет — заполняется вручную
         ];
 
         $result = [];
@@ -33,17 +31,14 @@ class Aida64parserVersion2
                 continue;
             }
 
-            // Модули памяти: «Модуль памяти 1 ...», «Модуль памяти 2 ...»
             if (preg_match('/^Модуль памяти\s*\d*\s+(.+)$/u', $line, $m)) {
                 $modules[] = trim($m[1]);
                 continue;
             }
-            // Видеоадаптеры: может быть несколько
             if (str_starts_with($line, 'Видеоадаптер')) {
                 $gpus[] = trim(substr($line, strlen('Видеоадаптер')));
                 continue;
             }
-            // Накопители: может быть несколько
             if (str_starts_with($line, 'Дисковый накопитель')) {
                 $disks[] = trim(substr($line, strlen('Дисковый накопитель')));
                 continue;
@@ -57,7 +52,6 @@ class Aida64parserVersion2
             }
         }
 
-        // Списки — многострочные / через разделитель, как в сложном классе
         if ($modules !== []) {
             $result['ram_modules'] = implode("\n", array_unique($modules));
         }
@@ -68,7 +62,6 @@ class Aida64parserVersion2
             $result['storage'] = implode("\n", array_unique($disks));
         }
 
-        // Постобработка: те же правила, что были в сложном классе
         if (isset($result['motherboard'])) {
             $result['motherboard'] = trim(preg_replace('/\s{2,}\(.*$/u', '', $result['motherboard']));
         }

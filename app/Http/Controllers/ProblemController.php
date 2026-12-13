@@ -192,8 +192,8 @@ class ProblemController extends Controller
         );
     }
 
-    private function technicians()
+    private function technicians(Request $request)
     {
-        return User::role('technician')->orderBy('name')->get();
+        return $request->user()->hasRole('technician')->orderBy('name')->get();
     }
 }

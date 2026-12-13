@@ -2,18 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable
 {
-    // role_id не входит в fillable: роль выставляет только инженер через форму пользователей.
     protected $fillable = ['name', 'login', 'password'];
-
-    // Новый пользователь по умолчанию — инженер (id = 1), как и в базе.
     protected $attributes = ['role_id' => 1];
-
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
@@ -28,12 +25,13 @@ class User extends Authenticatable
 
     public function hasRole(string ...$codes): bool
     {
-        return in_array($this->role?->code, $codes, true);
+        return in_array($this->getRelationValue('role')?->code, $codes, true);
     }
 
     /** Пользователи с ролью: User::role('technician')->get() */
-    public function scopeRole(Builder $query, string $code): Builder
+    #[Scope]
+    protected function withRole(Builder $query, string ...$codes): void
     {
-        return $query->whereHas('role', fn ($q) => $q->where('code', $code));
+        $query->whereHas('role', fn($q) => $q->whereIn('code', $codes));
     }
 }

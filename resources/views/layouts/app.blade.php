@@ -11,7 +11,7 @@
     @auth
         @php
             $me = auth()->user();
-            $role = $me->role->code;
+            $role = $me->getRelationValue('role')?->code ?? $me->role;
             $badge = \App\Models\Problem::badge($me);
             $firstRoute = fn (array $names) => collect($names)->first(fn ($name) => \Illuminate\Support\Facades\Route::has($name));
         @endphp
@@ -27,7 +27,7 @@
                     @endif
                     <div class="dropdown">
                         <button class="btn btn-outline-light btn-sm dropdown-toggle" data-bs-toggle="dropdown" type="button">
-                            {{ $me->name }} · {{ $me->role->name }}
+                            {{ $me->name }} · {{ $me->getRelationValue('role')?->name }}
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             @if ($role === 'engineer')

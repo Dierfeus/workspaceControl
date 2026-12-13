@@ -29,7 +29,7 @@ class RoundController extends Controller
                 Round::with('rooms')->whereDate('date', $date)->where('status', '!=', 'cancelled')->orderBy('id')->get()
             );
 
-            $technicians = User::role('technician')
+            $technicians = User::withRole('technician')
                 ->orWhereIn('id', Round::whereDate('date', $date)->select('technician_id'))
                 ->orderBy('name')->get();
 
@@ -99,7 +99,7 @@ class RoundController extends Controller
         return view('rounds.history', [
             'rounds' => $rounds,
             'solved' => $solved,
-            'technicians' => $engineer ? User::role('technician')->orderBy('name')->get() : collect(),
+            'technicians' => $engineer ? User::withRole('technician')->orderBy('name')->get() : collect(),
             'technicianId' => $technicianId,
         ]);
     }
@@ -375,7 +375,7 @@ class RoundController extends Controller
     {
         return [
             'round' => $round,
-            'technicians' => User::role('technician')->orderBy('name')->get(),
+            'technicians' => User::withRole('technician')->orderBy('name')->get(),
             'rooms' => Room::withCount('workplaces')->get()->sortBy('name', SORT_NATURAL),
             'selectedRooms' => collect(old('rooms', $selectedRooms->pluck('id')->all())),
         ];
