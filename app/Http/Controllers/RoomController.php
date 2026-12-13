@@ -66,6 +66,10 @@ class RoomController extends Controller
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('rooms', 'name')->ignore($room?->id)],
+        ], [
+            'name.required' => 'Введите номер или название аудитории.',
+            'name.max' => 'Название слишком длинное (не более 255 символов).',
+            'name.unique' => 'Такая аудитория уже есть.',
         ]);
     }
 }

@@ -4,11 +4,11 @@
 
 @section('content')
 @php
-    $role = \App\Support\Access::role(auth()->user());
+    $role = auth()->user()->role->code;
     $filters = ['open' => 'Открытые', 'all' => 'Все'] + collect(\App\Models\Problem::STATUSES)->map(fn ($s) => $s[0])->all();
 @endphp
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">{{ $role === 'teacher' ? 'Мои заявки' : 'Заявки о неисправностях' }}</h1>
+    <h1 class="h3 mb-0">Заявки о неисправностях</h1>
     <a href="{{ route('problems.create') }}" class="btn btn-primary">Сообщить о проблеме</a>
 </div>
 
@@ -36,7 +36,7 @@
                 <th>Создана</th>
                 <th>Аудитория / место</th>
                 <th>Проблема</th>
-                @if ($role !== 'teacher')<th>Автор</th>@endif
+                <th>Автор</th>
                 <th>Техник</th>
                 <th>Статус</th>
             </tr>
@@ -52,11 +52,8 @@
                     </td>
                     <td>
                         <a href="{{ route('problems.show', $problem) }}" class="text-decoration-none text-body">{{ \Illuminate\Support\Str::limit($problem->description, 80) }}</a>
-                        @if ($role === 'teacher' && $problem->hasUnseenUpdate())
-                            <span class="badge bg-primary ms-1">статус изменён</span>
-                        @endif
                     </td>
-                    @if ($role !== 'teacher')<td>{{ $problem->author?->name ?? '—' }}</td>@endif
+                    <td>{{ $problem->author?->name ?? '—' }}</td>
                     <td>
                         @if ($role === 'engineer' && $problem->isOpen())
                             @include('problems._assign', ['problem' => $problem, 'technicians' => $technicians])
@@ -74,5 +71,5 @@
         </tbody>
     </table>
 </div>
-{{ $problems->links('pagination::bootstrap-5') }}
+{{ $problems->links('pagination') }}
 @endsection

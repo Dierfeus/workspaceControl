@@ -11,8 +11,8 @@
     @auth
         @php
             $me = auth()->user();
-            $role = \App\Support\Access::role($me);
-            $badge = \App\Support\Access::problemBadge($me);
+            $role = $me->role->code;
+            $badge = \App\Models\Problem::badge($me);
             $firstRoute = fn (array $names) => collect($names)->first(fn ($name) => \Illuminate\Support\Facades\Route::has($name));
         @endphp
         <nav class="navbar navbar-dark bg-dark">
@@ -27,15 +27,13 @@
                     @endif
                     <div class="dropdown">
                         <button class="btn btn-outline-light btn-sm dropdown-toggle" data-bs-toggle="dropdown" type="button">
-                            {{ $me->name }} · {{ \App\Support\Access::ROLES[$role] ?? $role }}
+                            {{ $me->name }} · {{ $me->role->name }}
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             @if ($role === 'engineer')
                                 <li><a class="dropdown-item" href="{{ route('users.index') }}">Пользователи и роли</a></li>
                             @endif
-                            @if ($role !== 'teacher')
-                                <li><a class="dropdown-item" href="{{ route('rounds.history') }}">История обходов</a></li>
-                            @endif
+                            <li><a class="dropdown-item" href="{{ route('rounds.history') }}">История обходов</a></li>
                             <li>
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
@@ -52,16 +50,14 @@
         <div class="bg-white border-bottom mb-4">
             <div class="container">
                 <ul class="nav nav-tabs border-bottom-0">
-                    @if ($role !== 'teacher')
-                        <li class="nav-item">
-                            <a class="nav-link text-nowrap {{ request()->routeIs('rounds.*') ? 'active' : '' }}" href="{{ route('rounds.index') }}">График обходов</a>
-                        </li>
-                    @endif
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap {{ request()->routeIs('rounds.*') ? 'active' : '' }}" href="{{ route('rounds.index') }}">График обходов</a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link text-nowrap {{ request()->routeIs('problems.*') ? 'active' : '' }}" href="{{ route('problems.index') }}">
-                            {{ $role === 'teacher' ? 'Мои заявки' : 'Заявки' }}
+                            Заявки
                             @if ($badge > 0)
-                                <span class="badge rounded-pill {{ $role === 'teacher' ? 'bg-primary' : 'bg-danger' }} ms-1" title="{{ $role === 'engineer' ? 'Новых заявок' : ($role === 'technician' ? 'Нерешённых заявок у вас' : 'Изменился статус') }}">{{ $badge }}</span>
+                                <span class="badge rounded-pill bg-danger ms-1" title="{{ $role === 'engineer' ? 'Новых заявок' : 'Нерешённых заявок у вас' }}">{{ $badge }}</span>
                             @endif
                         </a>
                     </li>

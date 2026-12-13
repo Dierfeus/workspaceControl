@@ -8,10 +8,9 @@ use App\Models\Room;
 use App\Models\Round;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-/** Демо-данные: три роли, аудитории, рабочие места, заявки и обход на сегодня. */
+/** Демо-данные: две роли, аудитории, рабочие места, заявки и обход на сегодня. */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
@@ -22,8 +21,7 @@ class DatabaseSeeder extends Seeder
 
         $engineer = $this->user('Главный инженер', 'admin', 'admin123', 'engineer');
         $tech1 = $this->user('Иванов И. (техник)', 'tech1', 'tech123', 'technician');
-        $this->user('Сидоров С. (техник)', 'tech2', 'tech123', 'technician');
-        $teacher = $this->user('Петрова А. (преподаватель)', 'teacher1', 'teacher123', 'teacher');
+        $tech2 = $this->user('Сидоров С. (техник)', 'tech2', 'tech123', 'technician');
 
         $categories = DeviceCategory::pluck('id', 'code');
         $rooms = [];
@@ -55,17 +53,12 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        DB::table('room_user')->insert([
-            ['room_id' => $rooms['101']->id, 'user_id' => $teacher->id],
-            ['room_id' => $rooms['102']->id, 'user_id' => $teacher->id],
-        ]);
-
-        // Заявки: новая от преподавателя и назначенная технику.
+        // Заявки: новая от техника и заявка в работе.
         $first = $rooms['101']->workplaces()->where('name', 'РМ-1')->first();
         $second = $rooms['102']->workplaces()->where('name', 'РМ-2')->first();
 
-        $this->problem($first, $teacher, null, 'new', 'Компьютер не включается, нет индикации на мониторе.');
-        $this->problem($second, $teacher, $tech1, 'assigned', 'Не работает мышь.', $engineer);
+        $this->problem($first, $tech2, null, 'new', 'Компьютер не включается, нет индикации на мониторе.');
+        $this->problem($second, $tech2, $tech1, 'assigned', 'Не работает мышь.', $engineer);
 
         // Обход на сегодня.
         $round = Round::create([
@@ -79,7 +72,7 @@ class DatabaseSeeder extends Seeder
     private function user(string $name, string $login, string $password, string $role): User
     {
         $user = new User();
-        $user->forceFill(['name' => $name, 'login' => $login, 'password' => Hash::make($password), 'role' => $role])->save();
+        $user->forceFill(['name' => $name, 'login' => $login, 'password' => Hash::make($password), 'role_id' => \App\Models\Role::idOf($role)])->save();
 
         return $user;
     }
@@ -88,7 +81,7 @@ class DatabaseSeeder extends Seeder
     {
         $problem = Problem::create([
             'workplace_id' => $workplace->id, 'author_id' => $author->id,
-            'description' => $text, 'status' => 'new', 'source' => 'teacher',
+            'description' => $text, 'status' => 'new', 'source' => 'technician',
         ]);
         $problem->statusHistories()->create(['user_id' => $author->id, 'to_status' => 'new', 'note' => 'Заявка создана']);
 

@@ -3,7 +3,7 @@
 @section('title', $user->exists ? 'Изменить пользователя' : 'Новый пользователь')
 
 @section('content')
-@php $current = old('role', $user->exists ? \App\Support\Access::role($user) : 'teacher'); @endphp
+@php $current = (int) old('role_id', $user->exists ? $user->role_id : \App\Models\Role::idOf('technician')); @endphp
 <h1 class="h3 mb-3">{{ $user->exists ? 'Изменить пользователя' : 'Новый пользователь' }}</h1>
 
 <form method="POST" action="{{ $user->exists ? route('users.update', $user) : route('users.store') }}" class="card shadow-sm card-body" style="max-width: 720px">
@@ -25,25 +25,11 @@
         </div>
         <div class="col-sm-6">
             <label class="form-label" for="role">Роль</label>
-            <select id="role" name="role" class="form-select" required>
-                @foreach (\App\Support\Access::ROLES as $key => $label)
-                    <option value="{{ $key }}" @selected($current === $key)>{{ $label }}</option>
+            <select id="role" name="role_id" class="form-select" required>
+                @foreach ($roles as $r)
+                    <option value="{{ $r->id }}" @selected($current === $r->id)>{{ $r->name }}</option>
                 @endforeach
             </select>
-        </div>
-    </div>
-
-    <div class="mb-3" id="rooms-block">
-        <label class="form-label d-block">Доступные аудитории (для преподавателя)</label>
-        <div class="row row-cols-2 row-cols-sm-3 g-2">
-            @foreach ($rooms as $room)
-                <div class="col">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="rooms[]" value="{{ $room->id }}" id="room{{ $room->id }}" @checked($selectedRooms->contains($room->id))>
-                        <label class="form-check-label" for="room{{ $room->id }}">{{ $room->name }}</label>
-                    </div>
-                </div>
-            @endforeach
         </div>
     </div>
 
@@ -53,11 +39,4 @@
     </div>
 </form>
 
-<script>
-    const role = document.getElementById('role');
-    const block = document.getElementById('rooms-block');
-    const toggle = () => block.style.display = role.value === 'teacher' ? '' : 'none';
-    role.addEventListener('change', toggle);
-    toggle();
-</script>
 @endsection

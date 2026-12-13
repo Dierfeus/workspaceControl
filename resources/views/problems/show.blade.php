@@ -3,7 +3,7 @@
 @section('title', 'Заявка #' . $problem->id)
 
 @section('content')
-@php $role = \App\Support\Access::role(auth()->user()); @endphp
+@php $role = auth()->user()->role->code; @endphp
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Заявка #{{ $problem->id }} @include('problems._status', ['status' => $problem->status])</h1>
     <a href="{{ route('problems.index') }}" class="btn btn-outline-secondary">К списку</a>
@@ -58,7 +58,7 @@
                 <div class="card-body border-top">
                     <form method="POST" action="{{ route('problems.comment', $problem) }}">
                         @csrf
-                        <label class="form-label" for="body">{{ $role === 'teacher' ? 'Дополнить заявку' : 'Добавить комментарий' }}</label>
+                        <label class="form-label" for="body">Добавить комментарий</label>
                         <textarea id="body" name="body" rows="2" class="form-control mb-2" required maxlength="5000"></textarea>
                         <button class="btn btn-outline-primary btn-sm">Добавить</button>
                     </form>

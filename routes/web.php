@@ -12,7 +12,6 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkplaceController;
 use App\Http\Middleware\EnsureRole;
-use App\Support\Access;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -21,27 +20,19 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    // Главная: график обходов (инженер, техник) или свои заявки (преподаватель).
-    Route::get('/', fn () => redirect()->route(
-        Access::is(Access::TEACHER) ? 'problems.index' : 'rounds.index'
-    ));
+    // Главная: график обходов.
+    Route::get('/', fn () => redirect()->route('rounds.index'));
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Заявки: общие маршруты, права проверяются в контроллере.
+    // Заявки: общие маршруты, доступны технику и инженеру.
     Route::get('/problems', [ProblemController::class, 'index'])->name('problems.index');
     Route::get('/problems/create', [ProblemController::class, 'create'])->name('problems.create');
     Route::post('/problems', [ProblemController::class, 'store'])->name('problems.store');
     Route::get('/problems/{problem}', [ProblemController::class, 'show'])->name('problems.show')->whereNumber('problem');
     Route::post('/problems/{problem}/comments', [ProblemController::class, 'comment'])->name('problems.comment');
 
-    // Карточка рабочего места: инженер видит полную, остальные — read-only.
+    // Карточка рабочего места: инженер видит полную, техник — read-only.
     Route::get('/workplaces/{workplace}', [WorkplaceController::class, 'show'])->name('workplaces.show')->whereNumber('workplace');
-
-    // Аудитории для преподавателя и техника (только просмотр).
-    Route::middleware(EnsureRole::class . ':teacher,technician')->group(function () {
-        Route::get('/my-rooms', [RoomViewController::class, 'index'])->name('rooms.mine');
-        Route::get('/rooms/{room}/view', [RoomViewController::class, 'show'])->name('rooms.view');
-    });
 
     // Техник и инженер: график, выполнение обхода, статус заявок.
     Route::middleware(EnsureRole::class . ':engineer,technician')->group(function () {
@@ -53,6 +44,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/rounds/{round}/reopen', [RoundController::class, 'reopen'])->name('rounds.reopen');
         Route::post('/rounds/{round}/workplaces/{workplace}/check', [RoundController::class, 'check'])->name('rounds.check');
         Route::post('/problems/{problem}/status', [ProblemController::class, 'status'])->name('problems.status');
+
+        // Аудитории для техника (только просмотр).
+        Route::get('/my-rooms', [RoomViewController::class, 'index'])->name('rooms.mine');
+        Route::get('/rooms/{room}/view', [RoomViewController::class, 'show'])->name('rooms.view');
     });
 
     // Только инженер: назначения, переназначения, пользователи, весь прежний функционал редактирования.

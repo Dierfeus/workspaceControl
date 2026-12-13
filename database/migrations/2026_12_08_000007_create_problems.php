@@ -17,9 +17,8 @@ return new class extends Migration
             $table->foreignId('round_id')->nullable()->constrained()->nullOnDelete();
             $table->text('description');
             $table->string('status')->default('new')->index();
-            $table->string('source')->default('teacher'); // teacher | round | engineer
+            $table->string('source')->default('engineer'); // technician | round | engineer
             $table->timestamp('status_changed_at')->nullable();
-            $table->timestamp('author_seen_at')->nullable();
             $table->timestamp('resolved_at')->nullable();
             $table->timestamps();
         });

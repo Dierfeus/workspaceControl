@@ -24,6 +24,12 @@ class ScanController extends Controller
         $data = $request->validate([
             'workplace_id' => ['required', 'integer', 'exists:workplaces,id'],
             'report' => ['required', 'file', 'max:5120'],
+        ], [
+            'workplace_id.required' => 'Выберите рабочее место.',
+            'workplace_id.exists' => 'Рабочее место не найдено.',
+            'report.required' => 'Выберите файл отчета.',
+            'report.file' => 'Нужно загрузить файл.',
+            'report.max' => 'Файл слишком большой (не более 5 МБ).',
         ]);
 
         $parsed = Aida64parserVersion2::parse((string) file_get_contents($request->file('report')->getRealPath()));
@@ -50,6 +56,10 @@ class ScanController extends Controller
             'computer.gpu' => ['nullable', 'string', 'max:255'],
             'computer.storage' => ['nullable', 'string', 'max:5000'],
             'computer.os' => ['nullable', 'string', 'max:255'],
+        ], [
+            'computer.ram_gb.integer' => 'Оперативная память должна быть целым числом гигабайт.',
+            'computer.ram_gb.min' => 'Оперативная память должна быть не меньше 1 ГБ.',
+            'computer.ram_gb.max' => 'Слишком большое значение оперативной памяти.',
         ]);
 
         DB::transaction(function () use ($workplace, $data) {
