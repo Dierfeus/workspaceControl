@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Room;
 use App\Models\User;
-use App\Support\Aida64Parser;
+use App\Support\Aida64parserVersion2;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -63,12 +63,12 @@ class BaseAppTest extends TestCase
 
     public function test_aida64_parser_uses_physical_memory(): void
     {
-        $parsed = Aida64Parser::parse("Имя компьютера   PC-1\nСистемная память   7100 МБ\nТип ЦП   Intel Core i5\n");
+        $parsed = Aida64parserVersion2::parse("Имя компьютера   PC-1\nСистемная память   7100 МБ\nТип ЦП   Intel Core i5\n");
 
         $this->assertSame('PC-1', $parsed['name']);
         $this->assertSame(8, $parsed['ram_gb']);
 
-        $parsed = Aida64Parser::parse("DIMM1: Kingston  8 ГБ DDR4\nDIMM2: Kingston  8 ГБ DDR4\nСистемная память  15800 МБ\n");
+        $parsed = Aida64parserVersion2::parse("DIMM1: Kingston  8 ГБ DDR4\nDIMM2: Kingston  8 ГБ DDR4\nСистемная память  15800 МБ\n");
         $this->assertSame(16, $parsed['ram_gb']);
     }
 
@@ -82,7 +82,7 @@ class BaseAppTest extends TestCase
             . "--------[ Overclock ]-----\r\n\r\n      DIMM3: A-Data DDR4 3200   16 GB DDR4-3200 DDR4 SDRAM  (18-20-20-38 @ 1600 MHz)\r\n"
             . "      DIMM4: A-Data DDR4 3200   16 GB DDR4-3200 DDR4 SDRAM  (18-20-20-38 @ 1600 MHz)\r\n";
 
-        $parsed = Aida64Parser::parse($report);
+        $parsed = Aida64parserVersion2::parse($report);
 
         $this->assertSame('Microsoft Windows 11 Pro', $parsed['os']);
         $this->assertSame('HexaCore AMD Ryzen 5 5600G', $parsed['cpu']);

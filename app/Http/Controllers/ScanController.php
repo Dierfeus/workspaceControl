@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Computer;
 use App\Models\Workplace;
-use App\Support\Aida64Parser;
+use App\Support\Aida64parserVersion2;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +26,7 @@ class ScanController extends Controller
             'report' => ['required', 'file', 'max:5120'],
         ]);
 
-        $parsed = Aida64Parser::parse((string) file_get_contents($request->file('report')->getRealPath()));
+        $parsed = Aida64parserVersion2::parse((string) file_get_contents($request->file('report')->getRealPath()));
 
         if ($parsed === []) {
             return back()->withInput()->with('error', 'В файле не найдено данных AIDA64. Проверьте, что это текстовый или CSV-отчет.');
