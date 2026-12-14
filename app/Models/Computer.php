@@ -28,4 +28,9 @@ class Computer extends Model
         'name', 'inventory_number', 'manufacturer', 'model', 'motherboard',
         'cpu', 'ram_gb', 'ram_modules', 'gpu', 'storage', 'os',
     ];
+
+    public function workplace()
+{
+    return $this->belongsTo(Workplace::class);
+}
 }
