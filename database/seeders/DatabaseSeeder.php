@@ -50,22 +50,15 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // Две заявки: новая и назначенная технику
+        // Две новые заявки
         $first = $rooms['101']->workplaces()->where('name', 'РМ-1')->first();
         $second = $rooms['102']->workplaces()->where('name', 'РМ-2')->first();
 
-        $this->problem($first, $engineer, null, 'Компьютер не включается, нет индикации на мониторе.');
-        $this->problem($second, $engineer, $tech1, 'Не работает мышь.');
+        $this->problem($first, $engineer, 'Компьютер не включается, нет индикации на мониторе.');
+        $this->problem($second, $engineer, 'Не работает мышь.');
 
-        // Обход на сегодня
-        $round = Round::create([
-            'technician_id' => $tech1->id,
-            'date' => today(),
-            'comment' => 'Плановая проверка аудиторий.',
-            'created_by' => $engineer->id,
-        ]);
-        $round->rooms()->sync([$rooms['101']->id, $rooms['102']->id]);
-        $round->events()->create(['user_id' => $engineer->id, 'event' => 'Обход назначен (демо-данные).']);
+        // Обходы текущей недели: техники назначаются по кругу
+        Round::createWeek();
     }
 
     private function user(string $name, string $login, string $password, string $role): User
@@ -78,14 +71,13 @@ class DatabaseSeeder extends Seeder
         ]);
     }
 
-    private function problem($workplace, User $author, ?User $technician, string $text): void
+    private function problem($workplace, User $author, string $text): void
     {
         $problem = Problem::create([
             'workplace_id' => $workplace->id,
             'author_id' => $author->id,
-            'technician_id' => $technician?->id,
             'description' => $text,
-            'status' => $technician ? 'assigned' : 'new',
+            'status' => 'new',
         ]);
 
         $problem->statusHistories()->create(['user_id' => $author->id, 'to_status' => $problem->status, 'note' => 'Заявка создана']);

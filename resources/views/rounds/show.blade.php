@@ -11,7 +11,7 @@
 <div class="head">
     <div>
         <h1>Обход {{ $round->date->format('d.m.Y') }} <span class="badge r-{{ $round->status }}">{{ $round->statusName() }}</span></h1>
-        <div class="muted">Техник: {{ $round->technician?->name ?? '—' }}</div>
+        <div class="muted">Обход ведёт: {{ $round->technician?->name ?? '—' }}</div>
     </div>
     <div class="actions">
         <a href="{{ route('rounds.index', ['date' => $round->date->toDateString()]) }}" class="btn">К графику</a>

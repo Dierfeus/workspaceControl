@@ -25,8 +25,10 @@
                 <dd><a href="{{ route('workplaces.show', $problem->workplace) }}">{{ $problem->workplace->name }}</a></dd>
                 <dt>Оборудование</dt>
                 <dd>{{ $problem->device ? $problem->device->category->name . ' «' . $problem->device->name . '»' : 'Компьютер целиком / не выбрано' }}</dd>
-                <dt>Ответственный</dt>
-                <dd>{{ $problem->technician?->name ?? 'Не назначен' }}</dd>
+                <dt>Исполнитель</dt>
+                <dd>{{ $problem->technician?->name ?? 'Пока не взята в работу' }}</dd>
+                <dt>Сегодня обход у</dt>
+                <dd>{{ $duty?->name ?? '—' }}</dd>
                 <dt>Описание</dt>
                 <dd class="pre">{{ $problem->description }}</dd>
             </dl>
@@ -66,13 +68,6 @@
     </div>
 
     <div>
-        @if ($engineer)
-            <div class="card">
-                <h2>Назначение</h2>
-                @include('problems._assign')
-            </div>
-        @endif
-
         @if ($canHandle)
             <div class="card">
                 <h2>Изменить статус</h2>

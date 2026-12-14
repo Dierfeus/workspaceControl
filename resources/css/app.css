@@ -144,7 +144,6 @@ td.empty { color: var(--muted); }
 /* Бейджи */
 .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--gray-soft); color: var(--gray); white-space: nowrap; }
 .s-new, .bad { background: var(--red-soft); color: var(--red); }
-.s-assigned { background: var(--primary-soft); color: var(--primary); }
 .s-in_progress, .r-in_progress { background: var(--orange-soft); color: var(--orange); }
 .s-waiting { background: var(--violet-soft); color: var(--violet); }
 .s-resolved, .r-completed, .good { background: var(--green-soft); color: var(--green); }

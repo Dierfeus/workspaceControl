@@ -47,13 +47,9 @@ Route::middleware('auth')->group(function () {
 
     // Только инженер
     Route::middleware('role:engineer')->group(function () {
-        Route::get('/rounds/create', [RoundController::class, 'create'])->name('rounds.create');
-        Route::post('/rounds', [RoundController::class, 'store'])->name('rounds.store');
         Route::get('/rounds/{round}/edit', [RoundController::class, 'edit'])->name('rounds.edit');
         Route::put('/rounds/{round}', [RoundController::class, 'update'])->name('rounds.update');
         Route::post('/rounds/{round}/cancel', [RoundController::class, 'cancel'])->name('rounds.cancel');
-
-        Route::post('/problems/{problem}/assign', [ProblemController::class, 'assign'])->name('problems.assign');
 
         Route::resource('rooms', RoomController::class)->except(['index', 'show']);
         Route::resource('workplaces', WorkplaceController::class)->except(['show']);

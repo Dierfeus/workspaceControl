@@ -21,6 +21,15 @@ class RoundController extends Controller
         $user = $request->user();
         $date = Carbon::parse($request->query('date', today()));
 
+        // Обходы текущей недели создаются сами: техники назначаются по кругу.
+        Round::createWeek();
+
+        $week = [];
+        for ($day = 0; $day < 5; $day++) {
+            $weekDay = $date->copy()->startOfWeek()->addDays($day);
+            $week[] = ['date' => $weekDay, 'technician' => Round::dutyTechnician($weekDay)];
+        }
+
         $rounds = Round::with(['rooms', 'technician'])
             ->whereDate('date', $date)
             ->where('status', '!=', 'cancelled')
@@ -30,15 +39,12 @@ class RoundController extends Controller
         if ($user->isTechnician()) {
             $rounds = $rounds->where('technician_id', $user->id);
 
-            // Свои нерешённые заявки и свободные.
+            // Нерешённые заявки: сегодня их выполняет дежурный техник.
             $tasks = Problem::with(['workplace.room', 'technician'])
                 ->whereIn('status', Problem::OPEN)
-                ->where(function ($query) use ($user) {
-                    $query->whereNull('technician_id')->orWhere('technician_id', $user->id);
-                })
                 ->latest('id')->get();
 
-            return view('rounds.index', compact('date', 'rounds', 'tasks'));
+            return view('rounds.index', compact('date', 'rounds', 'tasks', 'week'));
         }
 
         // Итоги дня для инженера
@@ -49,12 +55,11 @@ class RoundController extends Controller
             $total += $round->total();
         }
 
-        $technicians = User::technicians();
         $newCount = Problem::where('status', 'new')->count();
         $openCount = Problem::whereIn('status', Problem::OPEN)->count();
-        $unassigned = Problem::with('workplace.room')->where('status', 'new')->whereNull('technician_id')->oldest('id')->limit(10)->get();
+        $newProblems = Problem::with('workplace.room')->where('status', 'new')->oldest('id')->limit(10)->get();
 
-        return view('rounds.index', compact('date', 'rounds', 'technicians', 'checked', 'total', 'newCount', 'openCount', 'unassigned'));
+        return view('rounds.index', compact('date', 'rounds', 'week', 'checked', 'total', 'newCount', 'openCount', 'newProblems'));
     }
 
     /** История обходов и решённых заявок: у техника своя, у инженера общая. */
@@ -86,37 +91,6 @@ class RoundController extends Controller
         return view('rounds.history', compact('rounds', 'solved', 'technicians', 'technicianId'));
     }
 
-    public function create(Request $request)
-    {
-        $round = new Round([
-            'date' => Carbon::parse($request->query('date', today())),
-            'technician_id' => $request->query('technician_id'),
-        ]);
-
-        return view('rounds.form', $this->formData($round));
-    }
-
-    public function store(Request $request)
-    {
-        $data = $this->validated($request);
-
-        if ($error = $this->busyRooms($data, 0)) {
-            return back()->withInput()->withErrors(['rooms' => $error]);
-        }
-
-        $round = Round::create([
-            'technician_id' => $data['technician_id'],
-            'date' => $data['date'],
-            'comment' => $data['comment'] ?? null,
-            'created_by' => $request->user()->id,
-        ]);
-        $round->rooms()->sync($data['rooms']);
-        $round->load('rooms', 'technician');
-        $round->log('Обход назначен: ' . $this->describe($round));
-
-        return redirect()->route('rounds.show', $round)->with('success', 'Обход назначен.');
-    }
-
     public function edit(Round $round)
     {
         abort_unless($round->isEditable(), 403, 'Этот обход изменить нельзя.');
@@ -129,26 +103,19 @@ class RoundController extends Controller
         abort_unless($round->isEditable(), 403, 'Этот обход изменить нельзя.');
         $data = $this->validated($request);
 
-        if ($error = $this->busyRooms($data, $round->id)) {
-            return back()->withInput()->withErrors(['rooms' => $error]);
-        }
-
         $before = $this->describe($round->load('rooms', 'technician'));
 
-        $round->update([
-            'technician_id' => $data['technician_id'],
-            'date' => $data['date'],
-            'comment' => $data['comment'] ?? null,
-        ]);
+        // Техник и дата назначаются автоматически, инженер меняет только аудитории и задачу.
+        $round->update(['comment' => $data['comment'] ?? null]);
         $round->rooms()->sync($data['rooms']);
         $round->load('rooms', 'technician');
 
         $after = $this->describe($round);
         if ($before != $after) {
-            $round->log("Назначение изменено.\nБыло: " . $before . "\nСтало: " . $after);
+            $round->log("Обход изменён.\nБыло: " . $before . "\nСтало: " . $after);
         }
 
-        return redirect()->route('rounds.show', $round)->with('success', 'Назначение сохранено.');
+        return redirect()->route('rounds.show', $round)->with('success', 'Изменения сохранены.');
     }
 
     public function cancel(Round $round)
@@ -279,35 +246,13 @@ class RoundController extends Controller
     private function validated(Request $request): array
     {
         return $request->validate([
-            'date' => 'required|date',
-            'technician_id' => 'required|exists:users,id',
             'rooms' => 'required|array|min:1',
             'rooms.*' => 'exists:rooms,id',
             'comment' => 'nullable|max:2000',
         ], [
-            'date.required' => 'Укажите дату обхода.',
-            'technician_id.required' => 'Выберите техника.',
             'rooms.required' => 'Выберите хотя бы одну аудиторию.',
             'rooms.min' => 'Выберите хотя бы одну аудиторию.',
         ]);
-    }
-
-    /** Защита от дублей: один техник не получает ту же аудиторию дважды на одну дату. */
-    private function busyRooms(array $data, int $ignoreId): ?string
-    {
-        $busy = Room::whereIn('id', $data['rooms'])
-            ->whereHas('rounds', fn ($query) => $query
-                ->where('technician_id', $data['technician_id'])
-                ->whereDate('date', $data['date'])
-                ->where('status', '!=', 'cancelled')
-                ->where('rounds.id', '!=', $ignoreId))
-            ->pluck('name');
-
-        if ($busy->isEmpty()) {
-            return null;
-        }
-
-        return 'Уже назначены этому технику на эту дату: ' . $busy->sort(SORT_NATURAL)->implode(', ') . '.';
     }
 
     private function describe(Round $round): string
@@ -319,7 +264,6 @@ class RoundController extends Controller
     {
         return [
             'round' => $round,
-            'technicians' => User::technicians(),
             'rooms' => Room::withCount('workplaces')->get()->sortBy('name', SORT_NATURAL),
             'selectedRooms' => collect(old('rooms', $round->exists ? $round->rooms()->pluck('rooms.id')->all() : [])),
         ];

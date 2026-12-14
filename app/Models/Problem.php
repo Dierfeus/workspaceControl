@@ -8,7 +8,6 @@ class Problem extends Model
 {
     public const STATUSES = [
         'new' => 'Новая',
-        'assigned' => 'Назначена технику',
         'in_progress' => 'В работе',
         'waiting' => 'Ожидает запчастей / решения',
         'resolved' => 'Решена',
@@ -16,7 +15,7 @@ class Problem extends Model
     ];
 
     /** Нерешённые заявки. */
-    public const OPEN = ['new', 'assigned', 'in_progress', 'waiting'];
+    public const OPEN = ['new', 'in_progress', 'waiting'];
 
     /** Статусы, которые может ставить техник. */
     public const TECHNICIAN_STATUSES = ['in_progress', 'waiting', 'resolved'];
@@ -74,10 +73,10 @@ class Problem extends Model
         return $user->isEngineer() ? array_keys(self::STATUSES) : self::TECHNICIAN_STATUSES;
     }
 
-    /** Менять заявку может инженер, а техник — свою или свободную. */
+    /** Заявки выполняет тот техник, чей сегодня обход (дежурный); инженер может менять любые. */
     public function canBeHandledBy(User $user): bool
     {
-        return $user->isEngineer() || $this->technician_id === null || $this->technician_id === $user->id;
+        return $user->isEngineer() || $user->isOnDutyToday();
     }
 
     /** Меняет статус и пишет строку в историю. */

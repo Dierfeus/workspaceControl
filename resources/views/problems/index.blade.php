@@ -21,7 +21,7 @@
     </select>
     @if ($engineer)
         <select name="technician_id" onchange="this.form.submit()">
-            <option value="">Все техники</option>
+            <option value="">Все исполнители</option>
             @foreach ($technicians as $technician)
                 <option value="{{ $technician->id }}" @selected($technicianId == $technician->id)>{{ $technician->name }}</option>
             @endforeach
@@ -32,7 +32,7 @@
 <div class="table-wrap">
     <table>
         <thead>
-            <tr><th>№</th><th>Создана</th><th>Аудитория / место</th><th>Проблема</th><th>Автор</th><th>Техник</th><th>Статус</th></tr>
+            <tr><th>№</th><th>Создана</th><th>Аудитория / место</th><th>Проблема</th><th>Автор</th><th>Исполнитель</th><th>Статус</th></tr>
         </thead>
         <tbody>
             @forelse ($problems as $problem)
@@ -45,13 +45,7 @@
                     </td>
                     <td><a href="{{ route('problems.show', $problem) }}" style="color: inherit">{{ \Illuminate\Support\Str::limit($problem->description, 80) }}</a></td>
                     <td>{{ $problem->author?->name ?? '—' }}</td>
-                    <td>
-                        @if ($engineer && $problem->isOpen())
-                            @include('problems._assign')
-                        @else
-                            {{ $problem->technician?->name ?? '—' }}
-                        @endif
-                    </td>
+                    <td>{{ $problem->technician?->name ?? '—' }}</td>
                     <td><span class="badge s-{{ $problem->status }}">{{ $problem->statusName() }}</span></td>
                 </tr>
             @empty

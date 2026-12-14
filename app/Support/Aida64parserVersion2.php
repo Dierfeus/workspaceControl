@@ -8,17 +8,26 @@ class Aida64parserVersion2
     {
         $text = self::toUtf8($raw);
 
+        // Названия строк в русском и английском отчёте AIDA64.
         $keys = [
             'Имя компьютера'           => 'name',
+            'Computer Name'            => 'name',
             'Производитель системы'    => 'manufacturer',
+            'System Manufacturer'      => 'manufacturer',
             'Модель системы'           => 'model',
+            'System Model'             => 'model',
             'Название системной платы' => 'motherboard',
+            'Системная плата'          => 'motherboard',
+            'Motherboard Name'         => 'motherboard',
             'Тип ЦП'                   => 'cpu',
+            'CPU Type'                 => 'cpu',
             'Операционная система'     => 'os',
+            'Operating System'         => 'os',
             'Системная память'         => 'ram_gb',
-            'Видеоадаптер'             => 'gpu',
-            'Дисковый накопитель'      => 'storage',
+            'System Memory'            => 'ram_gb',
         ];
+        $gpuNames  = ['Видеоадаптер', 'Video Adapter'];
+        $diskNames = ['Дисковый накопитель', 'Disk Drive'];
 
         $result = [];
         $modules = [];
@@ -27,21 +36,26 @@ class Aida64parserVersion2
 
         foreach (preg_split('/\R/u', $text) as $line) {
             $line = trim($line);
-            if ($line === '') {
+            // Пустые строки и заголовки разделов («Компьютер:», «Computer:») пропускаем.
+            if ($line === '' || str_ends_with($line, ':')) {
                 continue;
             }
 
-            if (preg_match('/^Модуль памяти\s*\d*\s+(.+)$/u', $line, $m)) {
+            if (preg_match('/^(?:Модуль памяти|Memory Module)\s*\d*\s+(.+)$/u', $line, $m)) {
                 $modules[] = trim($m[1]);
                 continue;
             }
-            if (str_starts_with($line, 'Видеоадаптер')) {
-                $gpus[] = trim(substr($line, strlen('Видеоадаптер')));
-                continue;
+            foreach ($gpuNames as $name) {
+                if (str_starts_with($line, $name)) {
+                    $gpus[] = trim(substr($line, strlen($name)));
+                    continue 2;
+                }
             }
-            if (str_starts_with($line, 'Дисковый накопитель')) {
-                $disks[] = trim(substr($line, strlen('Дисковый накопитель')));
-                continue;
+            foreach ($diskNames as $name) {
+                if (str_starts_with($line, $name)) {
+                    $disks[] = trim(substr($line, strlen($name)));
+                    continue 2;
+                }
             }
 
             foreach ($keys as $needle => $field) {

@@ -30,9 +30,15 @@ class User extends Authenticatable
         return $this->role->code === 'technician';
     }
 
-    /** Все техники по имени. */
+    /** Все техники по порядку добавления (от этого порядка зависит график обходов). */
     public static function technicians()
     {
-        return self::whereHas('role', fn ($query) => $query->where('code', 'technician'))->orderBy('name')->get();
+        return self::whereHas('role', fn ($query) => $query->where('code', 'technician'))->orderBy('id')->get();
+    }
+
+    /** Сегодня обход у этого техника. */
+    public function isOnDutyToday(): bool
+    {
+        return Round::dutyTechnician(today())?->id === $this->id;
     }
 }

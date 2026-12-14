@@ -6,6 +6,7 @@
                 <span class="tag">{{ $room->name }}</span>
             @endforeach
             <span class="badge r-{{ $round->status }}">{{ $round->statusName() }}</span>
+            @if (auth()->user()->isEngineer())<span class="muted small">· {{ $round->technician?->name }}</span>@endif
         </div>
         <div class="buttons">
             <a href="{{ route('rounds.show', $round) }}" class="btn sm primary">{{ $round->status == 'completed' ? 'Открыть' : 'Перейти к обходу' }}</a>

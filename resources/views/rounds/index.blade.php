@@ -14,9 +14,18 @@
             <a class="btn sm link" href="{{ route('rounds.index') }}">Сегодня</a>
         @endunless
     </div>
-    @if ($engineer)
-        <a href="{{ route('rounds.create', ['date' => $date->toDateString()]) }}" class="btn primary">Назначить обход</a>
-    @endif
+</div>
+
+{{-- Дежурные недели: техники назначаются по кругу автоматически --}}
+<div class="card">
+    <h2>Дежурные на неделе</h2>
+    <div class="row" style="gap: 8px">
+        @foreach ($week as $day)
+            <a href="{{ route('rounds.index', ['date' => $day['date']->toDateString()]) }}" class="tag" @if ($day['date']->isSameDay($date)) style="font-weight: 700" @endif>
+                {{ $day['date']->format('d.m') }} · {{ $day['technician']?->name ?? 'нет техников' }}
+            </a>
+        @endforeach
+    </div>
 </div>
 
 @if ($engineer)
@@ -41,36 +50,26 @@
 
     <div class="split">
         <div>
-            @forelse ($technicians as $technician)
-                <div class="card">
-                    <div class="card-head">
-                        <h2>{{ $technician->name }}</h2>
-                        <a href="{{ route('rounds.create', ['date' => $date->toDateString(), 'technician_id' => $technician->id]) }}" class="btn sm">+ Назначить</a>
-                    </div>
-                    @forelse ($rounds->where('technician_id', $technician->id) as $round)
-                        @include('rounds._round')
-                    @empty
-                        <p class="muted" style="margin: 0">На этот день обходов нет.</p>
-                    @endforelse
-                </div>
-            @empty
-                <div class="alert info">
-                    Нет пользователей с ролью «Техник». Добавьте их на странице <a href="{{ route('users.index') }}">«Пользователи»</a>.
-                </div>
-            @endforelse
+            <div class="card">
+                <h2>Обходы на этот день</h2>
+                @forelse ($rounds as $round)
+                    @include('rounds._round')
+                @empty
+                    <p class="muted" style="margin: 0">На этот день обходов нет (обходы создаются на рабочие дни текущей недели).</p>
+                @endforelse
+            </div>
         </div>
 
         <div class="card flush">
-            <h2>Новые заявки без техника</h2>
+            <h2>Новые заявки</h2>
             <ul class="list">
-                @forelse ($unassigned as $problem)
+                @forelse ($newProblems as $problem)
                     <li>
                         <a href="{{ route('problems.show', $problem) }}"><strong>{{ $problem->workplace->room->name }} — {{ $problem->workplace->name }}</strong></a>
                         <div class="small muted">{{ \Illuminate\Support\Str::limit($problem->description, 70) }}</div>
-                        <div style="margin-top: 6px">@include('problems._assign')</div>
                     </li>
                 @empty
-                    <li class="muted">Все заявки распределены.</li>
+                    <li class="muted">Новых заявок нет.</li>
                 @endforelse
             </ul>
         </div>
@@ -87,7 +86,7 @@
         </div>
 
         <div class="card flush">
-            <h2>Заявки <span class="badge s-new">{{ $tasks->where('technician_id', auth()->id())->count() }}</span> <span class="small muted">у вас в работе</span></h2>
+            <h2>Заявки <span class="badge s-new">{{ $tasks->count() }}</span> <span class="small muted">{{ auth()->user()->isOnDutyToday() ? 'сегодня обход у вас – заявки ваши' : 'выполняет дежурный техник' }}</span></h2>
             <ul class="list">
                 @forelse ($tasks as $problem)
                     <li>
@@ -98,7 +97,6 @@
                         <div class="small muted">{{ \Illuminate\Support\Str::limit($problem->description, 80) }}</div>
                         <div style="margin-top: 6px">
                             @include('problems._quick')
-                            @unless ($problem->technician_id)<span class="small muted">свободна</span>@endunless
                         </div>
                     </li>
                 @empty

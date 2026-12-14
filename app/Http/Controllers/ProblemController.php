@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Problem;
 use App\Models\Room;
+use App\Models\Round;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -16,10 +17,6 @@ class ProblemController extends Controller
         $technicianId = $request->query('technician_id');
 
         $problems = Problem::with(['workplace.room', 'device.category', 'author', 'technician'])
-            // Техник видит свои заявки и свободные.
-            ->when(! $user->isEngineer(), fn ($query) => $query->where(function ($query) use ($user) {
-                $query->whereNull('technician_id')->orWhere('technician_id', $user->id);
-            }))
             ->when($status == 'open', fn ($query) => $query->whereIn('status', Problem::OPEN))
             ->when(array_key_exists($status, Problem::STATUSES), fn ($query) => $query->where('status', $status))
             ->when($technicianId && $user->isEngineer(), fn ($query) => $query->where('technician_id', $technicianId))
@@ -54,14 +51,16 @@ class ProblemController extends Controller
             'description.required' => 'Опишите проблему.',
         ]);
 
-        // Техник, нашедший неисправность, сразу берёт её в работу.
+        // Дежурный техник, нашедший неисправность, сразу берёт её в работу, остальные заявки новые.
+        $inWork = $user->isTechnician() && $user->isOnDutyToday();
+
         $problem = Problem::create([
             'workplace_id' => $data['workplace_id'],
             'device_id' => $data['device_id'] ?? null,
             'author_id' => $user->id,
-            'technician_id' => $user->isTechnician() ? $user->id : null,
+            'technician_id' => $inWork ? $user->id : null,
             'description' => $data['description'],
-            'status' => $user->isTechnician() ? 'in_progress' : 'new',
+            'status' => $inWork ? 'in_progress' : 'new',
         ]);
 
         $problem->statusHistories()->create([
@@ -89,10 +88,10 @@ class ProblemController extends Controller
         }
         $timeline = $timeline->sortBy(fn ($item) => $item['at']->getTimestamp());
 
-        $technicians = User::technicians();
         $canHandle = $problem->canBeHandledBy($request->user());
+        $duty = Round::dutyTechnician(today());
 
-        return view('problems.show', compact('problem', 'timeline', 'technicians', 'canHandle'));
+        return view('problems.show', compact('problem', 'timeline', 'canHandle', 'duty'));
     }
 
     public function comment(Request $request, Problem $problem)
@@ -109,7 +108,7 @@ class ProblemController extends Controller
     public function status(Request $request, Problem $problem)
     {
         $user = $request->user();
-        abort_unless($problem->canBeHandledBy($user), 403, 'Эта заявка назначена другому технику.');
+        abort_unless($problem->canBeHandledBy($user), 403, 'Сегодня заявки выполняет дежурный техник.');
 
         $data = $request->validate([
             'status' => 'required|in:' . implode(',', Problem::allowedStatuses($user)),
@@ -119,48 +118,16 @@ class ProblemController extends Controller
             'status.in' => 'Этот статус вам недоступен.',
         ]);
 
-        if ($data['status'] == 'assigned' && ! $problem->technician_id) {
-            return back()->withErrors(['status' => 'Сначала назначьте технику.']);
-        }
         if ($data['status'] == $problem->status && ! ($data['comment'] ?? null)) {
             return back();
         }
 
-        // Техник, взявший свободную заявку, становится ответственным.
-        if (! $problem->technician_id && $user->isTechnician()) {
+        // Техник, который меняет статус, становится исполнителем заявки.
+        if ($user->isTechnician()) {
             $problem->technician_id = $user->id;
         }
         $problem->changeStatus($data['status'], $data['comment'] ?? null);
 
         return back()->with('success', 'Статус обновлён.');
-    }
-
-    public function assign(Request $request, Problem $problem)
-    {
-        $data = $request->validate(['technician_id' => 'nullable|exists:users,id'], [
-            'technician_id.exists' => 'Выберите техника из списка.',
-        ]);
-
-        $technician = $data['technician_id'] ? User::find($data['technician_id']) : null;
-
-        if ($technician?->id == $problem->technician_id) {
-            return back();
-        }
-
-        $problem->technician_id = $technician?->id;
-        $problem->save();
-
-        if ($technician && $problem->status == 'new') {
-            $problem->changeStatus('assigned', 'Назначен техник: ' . $technician->name);
-        } elseif (! $technician && $problem->status == 'assigned') {
-            $problem->changeStatus('new', 'Техник снят с заявки');
-        } else {
-            $problem->statusHistories()->create([
-                'user_id' => $request->user()->id, 'from_status' => $problem->status, 'to_status' => $problem->status,
-                'note' => $technician ? 'Переназначена технику: ' . $technician->name : 'Техник снят с заявки',
-            ]);
-        }
-
-        return back()->with('success', $technician ? 'Назначен техник: ' . $technician->name . '.' : 'Техник снят.');
     }
 }

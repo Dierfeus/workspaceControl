@@ -1,31 +1,18 @@
 @extends('layouts.app')
 
-@section('title', $round->exists ? 'Изменить обход' : 'Назначить обход')
+@section('title', 'Изменить обход')
 
 @section('content')
-<div class="head"><h1>{{ $round->exists ? 'Изменить обход' : 'Назначить обход' }}</h1></div>
+<div class="head"><h1>Изменить обход</h1></div>
 
-<form class="card form" method="POST" action="{{ $round->exists ? route('rounds.update', $round) : route('rounds.store') }}">
+<form class="card form" method="POST" action="{{ route('rounds.update', $round) }}">
     @csrf
-    @if ($round->exists) @method('PUT') @endif
+    @method('PUT')
 
-    <div class="form-grid">
-        <div class="field">
-            <label for="date">Дата</label>
-            <input id="date" type="date" name="date" value="{{ old('date', $round->date?->format('Y-m-d')) }}" required>
-            @error('date')<div class="error">{{ $message }}</div>@enderror
-        </div>
-        <div class="field">
-            <label for="technician_id">Техник</label>
-            <select id="technician_id" name="technician_id" required>
-                <option value="">Выберите техника</option>
-                @foreach ($technicians as $technician)
-                    <option value="{{ $technician->id }}" @selected(old('technician_id', $round->technician_id) == $technician->id)>{{ $technician->name }}</option>
-                @endforeach
-            </select>
-            @error('technician_id')<div class="error">{{ $message }}</div>@enderror
-        </div>
-    </div>
+    <p class="muted">
+        {{ $round->date->format('d.m.Y') }}, обход ведёт {{ $round->technician?->name ?? '—' }}.
+        Дата и техник назначаются автоматически, здесь можно изменить только аудитории и задачу.
+    </p>
 
     <div class="field">
         <label>Аудитории</label>
@@ -47,7 +34,7 @@
 
     <div class="buttons">
         <button class="btn primary">Сохранить</button>
-        <a href="{{ route('rounds.index', ['date' => $round->date?->toDateString()]) }}" class="btn">Отмена</a>
+        <a href="{{ route('rounds.index', ['date' => $round->date->toDateString()]) }}" class="btn">Отмена</a>
     </div>
 </form>
 @endsection
